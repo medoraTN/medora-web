@@ -1,0 +1,79 @@
+﻿<main class="create-page">
+  <section class="content">
+    <a routerLink="/patients" class="back-link">← Retour aux patients</a>
+    <div class="heading">
+      <p class="eyebrow">NOUVEAU DOSSIER</p>
+      <h1>Créer un patient</h1>
+      <p>Renseignez les informations nécessaires à l'ouverture du dossier.</p>
+    </div>
+    @if (errorMessage()) {
+      <p class="error" role="alert">{{ errorMessage() }}</p>
+    }
+    <form (ngSubmit)="save()">
+      <div class="form-grid">
+        <label
+          >Numéro de dossier<input
+            name="recordNumber"
+            [(ngModel)]="recordNumber"
+            maxlength="40"
+            required /></label
+        ><label
+          >Téléphone<input
+            name="phone"
+            type="tel"
+            [(ngModel)]="phone"
+            maxlength="30"
+            required
+            placeholder="+33 6 12 34 56 78"
+        /></label>
+        <label
+          >Prénom<input name="firstName" [(ngModel)]="firstName" maxlength="80" required /></label
+        ><label>Nom<input name="lastName" [(ngModel)]="lastName" maxlength="80" required /></label>
+        <label
+          >Date de naissance<input
+            name="dateOfBirth"
+            type="date"
+            [(ngModel)]="dateOfBirth"
+            [max]="maxDate"
+            required /></label
+        ><label
+          >Sexe<select name="sex" [(ngModel)]="sex">
+            <option value="UNKNOWN">Non renseigné</option>
+            <option value="FEMALE">Femme</option>
+            <option value="MALE">Homme</option>
+            <option value="OTHER">Autre</option>
+          </select></label
+        >
+        <label class="wide"
+          >Motif d'arrivée<input
+            name="arrivalReason"
+            [(ngModel)]="arrivalReason"
+            maxlength="500"
+            required /></label
+        ><label
+          >Niveau d'urgence<select name="urgencyLevel" [(ngModel)]="urgencyLevel">
+            <option [ngValue]="1">1 — Urgent</option>
+            <option [ngValue]="2">2</option>
+            <option [ngValue]="3">3 — Standard</option>
+            <option [ngValue]="4">4</option>
+            <option [ngValue]="5">5 — Faible</option>
+          </select></label
+        ><label>Adresse<input name="address" [(ngModel)]="address" maxlength="300" /></label
+        ><label class="wide"
+          >Notes internes<textarea
+            name="internalNotes"
+            [(ngModel)]="internalNotes"
+            rows="3"
+            maxlength="2000"
+          ></textarea>
+        </label>
+      </div>
+      <footer>
+        <a routerLink="/patients">Annuler</a
+        ><button type="submit" [disabled]="isSaving()">
+          {{ isSaving() ? 'Création…' : 'Créer le dossier' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</main>

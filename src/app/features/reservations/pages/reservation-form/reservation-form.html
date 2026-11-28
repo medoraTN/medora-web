@@ -1,14 +1,9 @@
 <main class="reservation-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, accueil">
-      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
-    </a>
-    <a class="back-link" routerLink="/reservations">← Toutes les réservations</a>
-  </header>
-
   <section class="content" aria-labelledby="page-title">
     <p class="eyebrow">ORGANISATION DES SOINS</p>
-    <h1 id="page-title">{{ isEditing() ? 'Modifier la réservation' : 'Nouvelle réservation' }}</h1>
+    <h1 id="page-title">
+      {{ isEditing() ? 'Modifier la réservation' : 'Nouvelle réservation' }}
+    </h1>
     <p class="subtitle">Planifiez simplement un rendez-vous ou un examen pour un patient.</p>
 
     @if (isLoading()) {

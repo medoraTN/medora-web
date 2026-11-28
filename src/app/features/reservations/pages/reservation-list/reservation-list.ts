@@ -14,9 +14,12 @@ import {
 import { PatientApi } from '../../../../core/services/patient-api';
 import { ReservationApi } from '../../../../core/services/reservation-api';
 import { Auth } from '../../../../core/services/auth';
+import { SearchBar } from '../../../../shared/components/search-bar/search-bar';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, SearchBar, ConfirmDialog, EmptyState],
   selector: 'app-reservation-list',
   styleUrl: './reservation-list.css',
   templateUrl: './reservation-list.html',
@@ -34,6 +37,18 @@ export class ReservationList {
   );
   readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly reservations = signal<Reservation[]>([]);
+  readonly searchTerm = signal('');
+  readonly reservationToCancel = signal<Reservation | null>(null);
+  readonly visibleReservations = computed(() => {
+    const query = this.searchTerm().trim().toLocaleLowerCase();
+    return this.reservations().filter(
+      (reservation) =>
+        !query ||
+        `${this.patientName(reservation.patientId)} ${reservation.service} ${reservation.examination ?? ''} ${reservation.practitioner ?? ''}`
+          .toLocaleLowerCase()
+          .includes(query),
+    );
+  });
   readonly patients = signal<Patient[]>([]);
   readonly statuses = RESERVATION_STATUSES;
   readonly statusLabels = RESERVATION_STATUS_LABELS;
@@ -104,12 +119,14 @@ export class ReservationList {
   }
 
   cancelReservation(reservation: Reservation): void {
-    if (!this.canEdit(reservation) || this.cancellingId()) return;
-    const confirmed = globalThis.confirm(
-      `Annuler la réservation de ${this.patientName(reservation.patientId)} pour ${reservation.service} ?`,
-    );
-    if (!confirmed) return;
+    if (this.canEdit(reservation) && !this.cancellingId())
+      this.reservationToCancel.set(reservation);
+  }
 
+  confirmCancellation(): void {
+    const reservation = this.reservationToCancel();
+    this.reservationToCancel.set(null);
+    if (!reservation || !this.canEdit(reservation) || this.cancellingId()) return;
     this.errorMessage.set('');
     this.successMessage.set('');
     this.cancellingId.set(reservation.id);
@@ -128,7 +145,6 @@ export class ReservationList {
         },
       });
   }
-
   createReservation(): void {
     void this.router.navigate(['/reservations/new']);
   }

@@ -1,4 +1,18 @@
 :host {
-  display: block;
+  display: flex;
   min-height: 100vh;
+  flex-direction: column;
+  background: #e3e6e9;
+}
+
+.route-content {
+  flex: 1;
+  width: 100%;
+  padding-top: 72px;
+}
+
+@media (max-width: 760px) {
+  .route-content {
+    padding-top: 106px;
+  }
 }

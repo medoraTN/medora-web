@@ -15,6 +15,7 @@ import {
   DashboardSnapshot,
 } from '../../../../core/services/dashboard';
 import { Auth } from '../../../../core/services/auth';
+import { PatientCard } from '../../../patients/components/patient-card';
 
 const RESERVATION_STATUS_LABELS: Record<DashboardReservation['status'], string> = {
   PENDING: 'En attente',
@@ -24,7 +25,7 @@ const RESERVATION_STATUS_LABELS: Record<DashboardReservation['status'], string> 
 };
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, PatientCard],
   selector: 'app-dashboard',
   styleUrl: './dashboard.css',
   templateUrl: './dashboard.html',

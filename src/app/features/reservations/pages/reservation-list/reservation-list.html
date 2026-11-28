@@ -1,17 +1,4 @@
 <main class="reservations-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
-    </a>
-    <nav aria-label="Navigation principale">
-      <a routerLink="/patients">Patients</a>
-      <a class="active" routerLink="/reservations" aria-current="page">Réservations</a>
-      @if (isAdmin()) {
-        <a routerLink="/users">Utilisateurs</a>
-      }
-    </nav>
-  </header>
-
   <section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
@@ -26,7 +13,14 @@
       }
     </div>
 
-    <form class="filters" (ngSubmit)="loadReservations()">
+    <div class="filters">
+      <app-search-bar
+        id="reservation-search"
+        label="Rechercher une réservation"
+        placeholder="Patient, prestation ou praticien"
+        [value]="searchTerm()"
+        (valueChange)="searchTerm.set($event)"
+      />
       <label class="field date-field" for="reservation-date">
         <span>Date</span>
         <input id="reservation-date" name="date" type="date" [(ngModel)]="selectedDate" />
@@ -40,11 +34,18 @@
           }
         </select>
       </label>
-      <button class="filter-button" type="submit" [disabled]="isLoading()">Filtrer</button>
+      <button
+        class="filter-button"
+        type="button"
+        [disabled]="isLoading()"
+        (click)="loadReservations()"
+      >
+        Filtrer
+      </button>
       @if (selectedDate) {
         <button class="text-button" type="button" (click)="clearDate()">Toutes les dates</button>
       }
-    </form>
+    </div>
 
     @if (errorMessage()) {
       <div class="notice error-notice" role="alert">
@@ -65,17 +66,17 @@
         <div class="loading-state" role="status">
           <span class="spinner"></span>Chargement des réservations…
         </div>
-      } @else if (reservations().length === 0) {
-        <div class="empty-state">
-          <span class="empty-icon" aria-hidden="true">▣</span>
-          <h2>Aucune réservation pour cette sélection</h2>
-          <p>Essayez une autre date ou créez une réservation pour un patient.</p>
+      } @else if (visibleReservations().length === 0) {
+        <app-empty-state
+          title="Aucune réservation pour cette sélection"
+          message="Essayez une autre recherche ou date, ou créez une réservation pour un patient."
+        >
           @if (canManage()) {
             <button class="primary-button" type="button" (click)="createReservation()">
               Créer une réservation
             </button>
           }
-        </div>
+        </app-empty-state>
       } @else {
         <div class="table-scroll">
           <table>
@@ -90,7 +91,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (reservation of reservations(); track reservation.id) {
+              @for (reservation of visibleReservations(); track reservation.id) {
                 <tr>
                   <td data-label="Patient">
                     <strong>{{ patientName(reservation.patientId) }}</strong>
@@ -143,4 +144,20 @@
       }
     </section>
   </section>
+  <app-confirm-dialog
+    [open]="!!reservationToCancel()"
+    title="Annuler la réservation ?"
+    [message]="
+      reservationToCancel()
+        ? 'Annuler la réservation de ' +
+          patientName(reservationToCancel()!.patientId) +
+          ' pour ' +
+          reservationToCancel()!.service +
+          ' ?'
+        : ''
+    "
+    confirmLabel="Annuler la réservation"
+    (cancel)="reservationToCancel.set(null)"
+    (confirm)="confirmCancellation()"
+  />
 </main>

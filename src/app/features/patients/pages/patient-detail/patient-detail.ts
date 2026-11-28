@@ -14,9 +14,10 @@ import {
 } from '../../../../core/models/patient';
 import { Auth } from '../../../../core/services/auth';
 import { PatientApi } from '../../../../core/services/patient-api';
+import { PatientStatusBadge } from '../../components/patient-status';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, PatientStatusBadge],
   selector: 'app-patient-detail',
   styleUrl: './patient-detail.css',
   templateUrl: './patient-detail.html',

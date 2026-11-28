@@ -70,3 +70,56 @@ input {
   background: #fcecec;
   color: #a14242;
 }
+
+.patients-page .heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.patients-page .create-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #04353a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.patients-page .filters {
+  flex-wrap: wrap;
+}
+
+.patients-page .filters app-search-bar {
+  flex: 1 1 340px;
+}
+
+.patients-page .status-filter {
+  align-self: end;
+}
+
+.patients-page .search-button {
+  min-height: 40px;
+}
+
+.dashboard-page .patient-list app-patient-card {
+  display: block;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 680px) {
+  .patients-page .heading-actions {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .patients-page .create-button {
+    min-height: 34px;
+    font-size: 11px;
+  }
+}

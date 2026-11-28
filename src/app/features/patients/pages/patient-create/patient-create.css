@@ -1,0 +1,135 @@
+﻿:host {
+  display: block;
+  min-height: calc(100vh - 150px);
+  background: #e3e6e9;
+  color: #04353a;
+  font-family: Inter, 'Segoe UI', sans-serif;
+}
+.content {
+  width: min(820px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 34px 0 52px;
+}
+.back-link {
+  color: #087277;
+  font-size: 12px;
+  text-decoration: none;
+}
+.heading {
+  margin: 24px 0;
+}
+.eyebrow {
+  margin: 0 0 8px;
+  color: #087277;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.4px;
+}
+h1 {
+  margin: 0 0 7px;
+  font-size: 32px;
+}
+.heading > p:last-child {
+  color: #62767b;
+  font-size: 13px;
+}
+form {
+  padding: 24px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 5px 20px #04353a0a;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+}
+label {
+  display: grid;
+  gap: 7px;
+  color: #52676b;
+  font-size: 11px;
+  font-weight: 650;
+}
+.wide {
+  grid-column: 1/-1;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  border: 1px solid #dfe7e7;
+  border-radius: 8px;
+  background: #fbfcfc;
+  color: #244a4f;
+  font: inherit;
+  font-size: 13px;
+}
+textarea {
+  resize: vertical;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #5ac5c866;
+  border-color: #5ac5c8;
+}
+form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0f1;
+}
+form footer a,
+form footer button {
+  display: grid;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+form footer a {
+  background: #edf2f2;
+  color: #38565b;
+}
+form footer button {
+  background: #04353a;
+  color: white;
+  cursor: pointer;
+}
+form footer button:disabled {
+  opacity: 0.6;
+}
+.error {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff1ef;
+  color: #963f39;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .content {
+    width: calc(100% - 28px);
+    padding-top: 24px;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .wide {
+    grid-column: auto;
+  }
+  form {
+    padding: 17px;
+  }
+  h1 {
+    font-size: 27px;
+  }
+}

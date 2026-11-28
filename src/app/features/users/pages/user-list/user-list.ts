@@ -13,11 +13,12 @@ import {
 } from '../../../../core/models/user';
 import { Auth } from '../../../../core/services/auth';
 import { UserApi } from '../../../../core/services/user-api';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, ConfirmDialog],
   selector: 'app-user-list',
   styleUrl: './user-list.css',
   templateUrl: './user-list.html',
@@ -36,6 +37,7 @@ export class UserList {
   readonly showCreateForm = signal(false);
   readonly passwordResetUserId = signal('');
   readonly actingUserId = signal('');
+  readonly statusChangeTarget = signal<{ user: ManagedUser; nextActive: boolean } | null>(null);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
   readonly roles = USER_ROLES;
@@ -92,7 +94,9 @@ export class UserList {
         error: (error: HttpErrorResponse) => {
           if (requestNumber !== this.requestNumber) return;
           this.isLoading.set(false);
-          this.errorMessage.set(this.describeError(error, 'Impossible de charger les utilisateurs.'));
+          this.errorMessage.set(
+            this.describeError(error, 'Impossible de charger les utilisateurs.'),
+          );
         },
       });
   }
@@ -144,7 +148,9 @@ export class UserList {
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      this.errorMessage.set(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`);
+      this.errorMessage.set(
+        `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
+      );
       return;
     }
 
@@ -197,15 +203,14 @@ export class UserList {
 
   toggleStatus(managed: ManagedUser): void {
     if (this.isCurrentUser(managed) || this.actingUserId()) return;
+    this.statusChangeTarget.set({ user: managed, nextActive: !managed.isActive });
+  }
 
-    const nextActive = !managed.isActive;
-    const confirmed = globalThis.confirm(
-      nextActive
-        ? `Réactiver le compte de ${managed.firstName} ${managed.lastName} ?`
-        : `Désactiver le compte de ${managed.firstName} ${managed.lastName} ?`,
-    );
-    if (!confirmed) return;
-
+  confirmStatusChange(): void {
+    const target = this.statusChangeTarget();
+    this.statusChangeTarget.set(null);
+    if (!target || this.actingUserId()) return;
+    const { user: managed, nextActive } = target;
     this.actingUserId.set(managed.id);
     this.errorMessage.set('');
     this.successMessage.set('');
@@ -226,7 +231,6 @@ export class UserList {
         },
       });
   }
-
   openPasswordReset(managed: ManagedUser): void {
     this.passwordResetUserId.set(managed.id);
     this.resetPasswordValue = '';
@@ -243,7 +247,9 @@ export class UserList {
     if (this.actingUserId() || this.passwordResetUserId() !== managed.id) return;
 
     if (this.resetPasswordValue.length < MIN_PASSWORD_LENGTH) {
-      this.errorMessage.set(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`);
+      this.errorMessage.set(
+        `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
+      );
       return;
     }
 

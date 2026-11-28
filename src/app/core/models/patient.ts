@@ -98,3 +98,16 @@ export const PATIENT_STATUS_TRANSITIONS: Record<PatientStatus, PatientStatus[]> 
   TRANSFERRED: [],
   CANCELLED: [],
 };
+
+export interface CreatePatientPayload {
+  recordNumber: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  sex?: PatientSex;
+  phone: string;
+  address?: string | null;
+  arrivalReason: string;
+  urgencyLevel: number;
+  internalNotes?: string | null;
+}

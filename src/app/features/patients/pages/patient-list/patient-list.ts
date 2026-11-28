@@ -1,9 +1,11 @@
-import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/services/auth';
+import { SearchBar } from '../../../../shared/components/search-bar/search-bar';
+import { PatientCard } from '../../components/patient-card';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import {
   PATIENT_STATUS_LABELS,
   PATIENT_STATUSES,
@@ -14,7 +16,7 @@ import {
 import { PatientApi } from '../../../../core/services/patient-api';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, SearchBar, PatientCard, EmptyState],
   selector: 'app-patient-list',
   styleUrl: './patient-list.css',
   templateUrl: './patient-list.html',
@@ -28,6 +30,9 @@ export class PatientList {
 
   readonly user = this.auth.user;
   readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
+  readonly canCreate = computed(() =>
+    ['ADMIN', 'ADMIN_STAFF'].includes(this.auth.user()?.role ?? ''),
+  );
   readonly patients = signal<Patient[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
@@ -70,13 +75,18 @@ export class PatientList {
         },
         error: () => {
           if (requestNumber !== this.requestNumber) return;
-          this.errorMessage.set('Impossible de charger les patients. Réessayez dans un instant.');
+          this.errorMessage.set('Impossible de charger les patients. Reessayez dans un instant.');
           this.isLoading.set(false);
         },
       });
   }
 
   applyFilters(): void {
+    this.loadPatients(1);
+  }
+
+  applySearch(value: string): void {
+    this.searchTerm = value;
     this.loadPatients(1);
   }
 

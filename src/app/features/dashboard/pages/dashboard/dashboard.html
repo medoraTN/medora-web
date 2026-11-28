@@ -1,22 +1,4 @@
 <main class="dashboard-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/dashboard" aria-label="Medora, tableau de bord">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>medora</span>
-    </a>
-    <nav class="primary-nav" aria-label="Navigation principale">
-      <a class="active" routerLink="/dashboard" aria-current="page">Tableau de bord</a>
-      <a routerLink="/patients">Patients</a>
-      @if (isAdmin()) {
-        <a routerLink="/users">Utilisateurs</a>
-      }
-    </nav>
-    <div class="account-actions">
-      <span class="user-greeting">Bonjour, {{ user()?.firstName }}</span>
-      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
-    </div>
-  </header>
-
   <section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
@@ -97,24 +79,7 @@
           } @else {
             <div class="patient-list">
               @for (patient of priorityPatients(); track patient.id) {
-                <a
-                  class="patient-row"
-                  [routerLink]="['/patients', patient.id]"
-                  [attr.aria-label]="patientAriaLabel(patient)"
-                >
-                  <span class="patient-avatar" aria-hidden="true">
-                    {{ patient.firstName.charAt(0) }}{{ patient.lastName.charAt(0) }}
-                  </span>
-                  <span class="patient-info">
-                    <strong>{{ patient.firstName }} {{ patient.lastName }}</strong>
-                    <small>{{ patient.recordNumber }} · {{ patient.arrivalReason }}</small>
-                  </span>
-                  <span class="urgency" [class]="'urgency urgency-' + patient.urgencyLevel">
-                    Niveau {{ patient.urgencyLevel }}
-                  </span>
-                  <span class="patient-status">{{ statusLabel(patient.status) }}</span>
-                  <span class="row-arrow" aria-hidden="true">→</span>
-                </a>
+                <app-patient-card [patient]="patient" />
               }
             </div>
           }

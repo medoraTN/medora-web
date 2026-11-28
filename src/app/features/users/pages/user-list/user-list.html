@@ -1,21 +1,4 @@
 <main class="users-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>medora</span>
-    </a>
-    <nav aria-label="Navigation principale">
-      <a routerLink="/patients">Patients</a>
-      <a routerLink="/reservations">Réservations</a>
-      <a routerLink="/dashboard">Tableau de bord</a>
-      <a class="active" routerLink="/users" aria-current="page">Utilisateurs</a>
-    </nav>
-    <div class="account-actions">
-      <span class="user-greeting">Bonjour, {{ user()?.firstName }}</span>
-      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
-    </div>
-  </header>
-
   <section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
@@ -159,7 +142,11 @@
       <div class="notice success-notice" role="status">{{ successMessage() }}</div>
     }
 
-    <section class="results-card" aria-label="Résultats des utilisateurs" aria-busy="{{ isLoading() }}">
+    <section
+      class="results-card"
+      aria-label="Résultats des utilisateurs"
+      aria-busy="{{ isLoading() }}"
+    >
       @if (isLoading()) {
         <div class="loading-state" role="status">
           <span class="spinner" aria-hidden="true"></span>
@@ -317,4 +304,22 @@
       }
     </section>
   </section>
+  <app-confirm-dialog
+    [open]="!!statusChangeTarget()"
+    [title]="statusChangeTarget()?.nextActive ? 'Réactiver ce compte ?' : 'Désactiver ce compte ?'"
+    [message]="
+      statusChangeTarget()
+        ? (statusChangeTarget()!.nextActive
+            ? 'Réactiver le compte de '
+            : 'Désactiver le compte de ') +
+          statusChangeTarget()!.user.firstName +
+          ' ' +
+          statusChangeTarget()!.user.lastName +
+          ' ?'
+        : ''
+    "
+    [confirmLabel]="statusChangeTarget()?.nextActive ? 'Réactiver' : 'Désactiver'"
+    (cancel)="statusChangeTarget.set(null)"
+    (confirm)="confirmStatusChange()"
+  />
 </main>

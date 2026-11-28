@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+﻿import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin-guard';
 import { authGuard } from './core/guards/auth-guard';
 
@@ -13,6 +13,14 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () =>
       import('./features/patients/pages/patient-list/patient-list').then((m) => m.PatientList),
+  },
+  {
+    path: 'patients/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/patients/pages/patient-create/patient-create').then(
+        (m) => m.PatientCreate,
+      ),
   },
   {
     path: 'patients/:id',

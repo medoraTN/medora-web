@@ -1,15 +1,4 @@
 <main class="patient-detail-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>medora</span>
-    </a>
-    <div class="account-actions">
-      <span class="user-greeting">Bonjour, {{ user()?.firstName }}</span>
-      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
-    </div>
-  </header>
-
   <section class="content" aria-labelledby="page-title" [attr.aria-busy]="isLoading()">
     <a class="back-link" routerLink="/patients"
       ><span aria-hidden="true">←</span> Tous les patients</a
@@ -48,10 +37,7 @@
             </p>
           </div>
         </div>
-        <span class="status-badge" [class]="'status-' + currentPatient.status.toLowerCase()">
-          <span class="status-dot" aria-hidden="true"></span>
-          {{ statusLabel(currentPatient.status) }}
-        </span>
+        <app-patient-status [status]="currentPatient.status" />
       </div>
 
       @if (errorMessage()) {
@@ -126,10 +112,7 @@
 
           <p class="current-status-label">Statut actuel</p>
           <div class="current-status">
-            <span class="status-badge" [class]="'status-' + currentPatient.status.toLowerCase()">
-              <span class="status-dot" aria-hidden="true"></span>
-              {{ statusLabel(currentPatient.status) }}
-            </span>
+            <app-patient-status [status]="currentPatient.status" />
             <small
               >Mis à jour le {{ currentPatient.updatedAt | date: "dd/MM/yyyy 'à' HH:mm" }}</small
             >

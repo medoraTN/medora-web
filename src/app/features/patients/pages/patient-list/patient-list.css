@@ -677,3 +677,14 @@ tbody tr:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+.patient-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 18px;
+}
+.patient-grid app-patient-card {
+  display: block;
+  min-width: 0;
+}
