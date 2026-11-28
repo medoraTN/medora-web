@@ -85,6 +85,14 @@ export const routes: Routes = [
       import('./features/pharmacy/pages/pharmacy-catalog/pharmacy-catalog').then((m) => m.PharmacyCatalog),
   },
   {
+    path: 'tracking',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/tracking/pages/tracking-board/tracking-board').then(
+        (m) => m.TrackingBoard,
+      ),
+  },
+  {
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () =>

@@ -1,0 +1,115 @@
+<main class="tracking-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/beds">Lits</a>
+      <a routerLink="/icu">ICU</a>
+      <a class="active" routerLink="/tracking" aria-current="page">Suivi</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">VUE OPÉRATIONNELLE</p>
+        <h1 id="page-title">Suivi Bloc &amp; ICU</h1>
+        <p class="subtitle">
+          Patients en réanimation et interventions du jour, dans une seule liste.
+        </p>
+      </div>
+    </div>
+
+    <form class="filters" (ngSubmit)="load()">
+      <label class="field" for="filter-service">
+        <span>Service</span>
+        <select id="filter-service" name="service" [(ngModel)]="selectedService">
+          <option value="">Tous les services</option>
+          @for (service of services; track service) {
+            <option [value]="service">{{ serviceLabels[service] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field" for="filter-status">
+        <span>Statut</span>
+        <select id="filter-status" name="status" [(ngModel)]="selectedStatus">
+          <option value="">Tous les statuts</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ statusLabels[status] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field" for="filter-date">
+        <span>Date</span>
+        <input id="filter-date" name="date" type="date" [(ngModel)]="selectedDate" />
+      </label>
+      <button class="filter-button" type="submit" [disabled]="isLoading()">Filtrer</button>
+      <button class="text-button" type="button" (click)="clearFilters()">Réinitialiser</button>
+    </form>
+
+    @if (errorMessage()) {
+      <div class="notice error-notice" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="load()">Réessayer</button>
+      </div>
+    }
+
+    <section class="results-card" aria-label="Suivi actif" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner"></span>Chargement du suivi…
+        </div>
+      } @else if (items().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">▣</span>
+          <h2>Aucun patient actif pour cette sélection</h2>
+          <p>Les sorties ICU et les interventions terminées ou annulées n’apparaissent pas ici.</p>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Patient</th>
+                <th scope="col">Service</th>
+                <th scope="col">Lit / Salle</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Dernier commentaire</th>
+                <th scope="col">Heure</th>
+                <th scope="col"><span class="sr-only">Détail</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item.kind + item.id) {
+                <tr>
+                  <td data-label="Patient">
+                    <strong>{{ patientName(item.patientId) }}</strong>
+                  </td>
+                  <td data-label="Service">
+                    <span class="service-badge" [class]="'service-' + item.kind.toLowerCase()">
+                      {{ serviceLabel(item.kind) }}
+                    </span>
+                  </td>
+                  <td data-label="Lit / Salle">{{ item.location }}</td>
+                  <td data-label="Statut">
+                    <span class="status-badge">{{ statusLabel(item.status) }}</span>
+                  </td>
+                  <td data-label="Commentaire">{{ item.lastComment || '—' }}</td>
+                  <td data-label="Heure">{{ item.occurredAt | date: 'dd/MM HH:mm' }}</td>
+                  <td class="actions-cell">
+                    <a class="action-link" [routerLink]="['/patients', item.patientId]">Détail</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</main>
