@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository is an Angular frontend. Application code lives in `src/app/`: `core/` contains shared models, API services, guards, interceptors, and configuration; `features/` groups screens by domain (auth, dashboard, patients, reservations, beds, ICU, interventions, pharmacy, users). Keep each screen's TypeScript, HTML, CSS, and unit spec together. Global styles and bootstrap files are in `src/`; static assets are in `public/`. Browser-level Playwright specs are under `src/e2e/`.
+This repository is an Angular frontend. Application code lives in `src/app/`: `core/` contains shared models, API services, guards, interceptors, and configuration; `features/` groups screens by domain (auth, dashboard, patients, reservations, beds, ICU, interventions, pharmacy, exams, users). Keep each screen's TypeScript, HTML, CSS, and unit spec together. Global styles and bootstrap files are in `src/`; static assets are in `public/`. Browser-level Playwright specs are under `src/e2e/`.
 
 ## Build, Test, and Development Commands
 

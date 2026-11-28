@@ -111,6 +111,10 @@ export class PatientList {
     void this.router.navigate(['/icu']);
   }
 
+  openExams(): void {
+    void this.router.navigate(['/exams']);
+  }
+
   openUsers(): void {
     void this.router.navigate(['/users']);
   }

@@ -11,6 +11,7 @@
       <a class="sign-out" routerLink="/pharmacy">Pharmacie</a>
       <a class="sign-out" routerLink="/interventions">Bloc</a>
       <button class="sign-out" type="button" (click)="openIcu()">ICU</button>
+      <button class="sign-out" type="button" (click)="openExams()">Examens</button>
       @if (isAdmin()) {
         <button class="sign-out" type="button" (click)="openUsers()">Utilisateurs</button>
       }

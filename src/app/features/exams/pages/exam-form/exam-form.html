@@ -1,0 +1,114 @@
+<main class="exam-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, accueil">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <a class="back-link" routerLink="/exams">← Tous les examens</a>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <p class="eyebrow">SUIVI CLINIQUE</p>
+    <h1 id="page-title">{{ isEditing() ? 'Modifier la demande' : 'Nouvelle demande d’examen' }}</h1>
+    <p class="subtitle">Créez ou mettez à jour une demande liée à un patient.</p>
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status"><span class="spinner"></span>Chargement…</div>
+    } @else {
+      @if (errorMessage()) {
+        <div class="notice error-notice" role="alert">{{ errorMessage() }}</div>
+      }
+      @if (patientError()) {
+        <div class="notice error-notice" role="alert">{{ patientError() }}</div>
+      }
+
+      <form class="form-card" (ngSubmit)="save()">
+        @if (!isEditing()) {
+          <label class="field" for="patient">
+            <span>Patient <b aria-hidden="true">*</b></span>
+            <select id="patient" name="patient" [(ngModel)]="patientId" required>
+              <option value="" disabled>Sélectionner un patient</option>
+              @for (patient of patients(); track patient.id) {
+                <option [value]="patient.id">
+                  {{ patient.firstName }} {{ patient.lastName }} · {{ patient.recordNumber }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+
+        <div class="field-row">
+          <label class="field" for="type">
+            <span>Type <b aria-hidden="true">*</b></span>
+            <select id="type" name="type" [(ngModel)]="type" required>
+              @for (examType of types; track examType) {
+                <option [value]="examType">{{ typeLabels[examType] }}</option>
+              }
+            </select>
+          </label>
+          <label class="field" for="priority">
+            <span>Priorité</span>
+            <select id="priority" name="priority" [(ngModel)]="priority">
+              @for (item of priorities; track item) {
+                <option [value]="item">{{ priorityLabels[item] }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="field" for="description">
+          <span>Description <b aria-hidden="true">*</b></span>
+          <input
+            id="description"
+            name="description"
+            type="text"
+            [(ngModel)]="description"
+            required
+            maxlength="500"
+            placeholder="Ex. NFS, radio thorax…"
+          />
+        </label>
+
+        @if (isEditing()) {
+          <label class="field" for="status">
+            <span>Statut</span>
+            <select id="status" name="status" [(ngModel)]="status">
+              @for (item of statuses; track item) {
+                <option [value]="item">{{ statusLabels[item] }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <div class="field-row schedule-row">
+          <label class="field" for="date">
+            <span>Programmation <small>Facultatif</small></span>
+            <input id="date" name="date" type="date" [(ngModel)]="scheduledDate" />
+          </label>
+          <label class="field" for="time">
+            <span>Heure</span>
+            <input id="time" name="time" type="time" [(ngModel)]="scheduledTime" />
+          </label>
+        </div>
+
+        <p class="form-hint">
+          Les champs marqués d’un * sont obligatoires. Une date de programmation place la demande en
+          statut Programmée.
+        </p>
+        <div class="form-actions">
+          <a class="cancel-button" routerLink="/exams">Annuler</a>
+          <button
+            class="save-button"
+            type="submit"
+            [disabled]="isSaving() || (patients().length === 0 && !isEditing())"
+          >
+            @if (isSaving()) {
+              Enregistrement…
+            } @else {
+              {{ isEditing() ? 'Enregistrer les modifications' : 'Créer la demande' }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+</main>

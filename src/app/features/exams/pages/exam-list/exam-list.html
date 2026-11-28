@@ -1,0 +1,205 @@
+<main class="exams-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/reservations">Réservations</a>
+      <a class="active" routerLink="/exams" aria-current="page">Examens</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">SUIVI CLINIQUE</p>
+        <h1 id="page-title">Examens</h1>
+        <p class="subtitle">Demandez, suivez et consultez les résultats d’examens.</p>
+      </div>
+      @if (canManage()) {
+        <button class="primary-button" type="button" (click)="createExam()">
+          <span aria-hidden="true">＋</span> Nouvelle demande
+        </button>
+      }
+    </div>
+
+    <div class="bucket-tabs" role="tablist" aria-label="Vues examens">
+      @for (bucket of buckets; track bucket) {
+        <button
+          class="bucket-tab"
+          type="button"
+          role="tab"
+          [class.active]="!selectedPatientId && selectedBucket === bucket"
+          [attr.aria-selected]="!selectedPatientId && selectedBucket === bucket"
+          (click)="selectBucket(bucket)"
+        >
+          {{ bucketLabels[bucket] }}
+        </button>
+      }
+    </div>
+
+    <form class="filters" (ngSubmit)="loadExams()">
+      <label class="field status-field" for="exam-patient">
+        <span>Historique patient</span>
+        <select id="exam-patient" name="patientId" [(ngModel)]="selectedPatientId">
+          <option value="">Toutes les vues</option>
+          @for (patient of patients(); track patient.id) {
+            <option [value]="patient.id">
+              {{ patient.firstName }} {{ patient.lastName }} · {{ patient.recordNumber }}
+            </option>
+          }
+        </select>
+      </label>
+      <button class="filter-button" type="submit" [disabled]="isLoading()">Afficher</button>
+      @if (selectedPatientId) {
+        <button
+          class="text-button"
+          type="button"
+          (click)="selectedPatientId = ''; loadExams()"
+        >
+          Effacer le patient
+        </button>
+      }
+    </form>
+
+    @if (errorMessage()) {
+      <div class="notice error-notice" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="loadExams()">Réessayer</button>
+      </div>
+    }
+    @if (successMessage()) {
+      <div class="notice success-notice" role="status">{{ successMessage() }}</div>
+    }
+
+    @if (resultExamId()) {
+      <section class="result-panel" aria-label="Marquer un résultat">
+        <h2>Marquer le résultat disponible</h2>
+        <p class="subtitle">Ajoutez une note et/ou un lien vers le fichier (pas de PACS/LIS/RIS).</p>
+        <div class="field-row">
+          <label class="field" for="result-note">
+            <span>Note de résultat</span>
+            <input id="result-note" name="resultNote" type="text" [(ngModel)]="resultNote" />
+          </label>
+          <label class="field" for="result-link">
+            <span>Lien / fichier</span>
+            <input
+              id="result-link"
+              name="resultLink"
+              type="url"
+              [(ngModel)]="resultLink"
+              placeholder="https://…"
+            />
+          </label>
+        </div>
+        <div class="result-actions">
+          <button class="text-button" type="button" (click)="cancelResultForm()">Annuler</button>
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="isSavingResult()"
+            (click)="saveResult()"
+          >
+            {{ isSavingResult() ? 'Enregistrement…' : 'Enregistrer le résultat' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="results-card" aria-label="Liste des examens" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner"></span>Chargement des examens…
+        </div>
+      } @else if (exams().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">▣</span>
+          <h2>Aucun examen pour cette sélection</h2>
+          <p>Changez de vue, choisissez un patient, ou créez une nouvelle demande.</p>
+          @if (canManage()) {
+            <button class="primary-button" type="button" (click)="createExam()">
+              Créer une demande
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Patient</th>
+                <th scope="col">Examen</th>
+                <th scope="col">Demandé le</th>
+                <th scope="col">Priorité</th>
+                <th scope="col">Statut</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (exam of exams(); track exam.id) {
+                <tr>
+                  <td data-label="Patient">
+                    <strong>{{ patientName(exam.patientId) }}</strong>
+                  </td>
+                  <td data-label="Examen">
+                    <span class="service-name">{{ typeLabel(exam.type) }}</span>
+                    <small>{{ exam.description }}</small>
+                    @if (exam.resultNote) {
+                      <small>Résultat : {{ exam.resultNote }}</small>
+                    }
+                    @if (exam.resultLink) {
+                      <small
+                        ><a [href]="exam.resultLink" target="_blank" rel="noopener"
+                          >Lien résultat</a
+                        ></small
+                      >
+                    }
+                  </td>
+                  <td data-label="Demandé le" class="datetime">
+                    <strong>{{ exam.requestedAt | date: 'dd/MM/yyyy' }}</strong>
+                    <small>{{ exam.requestedAt | date: 'HH:mm' }}</small>
+                  </td>
+                  <td data-label="Priorité">
+                    <span [class]="'priority-' + exam.priority.toLowerCase()">{{
+                      priorityLabel(exam.priority)
+                    }}</span>
+                  </td>
+                  <td data-label="Statut">
+                    <span class="status-badge" [class]="'status-' + exam.status.toLowerCase()">
+                      <span class="status-dot" aria-hidden="true"></span
+                      >{{ statusLabel(exam.status) }}
+                    </span>
+                  </td>
+                  <td class="actions-cell">
+                    @if (canEdit(exam)) {
+                      <a class="action-link" [routerLink]="['/exams', exam.id, 'edit']"
+                        >Modifier</a
+                      >
+                      @if (canMarkResult(exam)) {
+                        <button class="action-link" type="button" (click)="openResultForm(exam)">
+                          Résultat
+                        </button>
+                      }
+                      <button
+                        class="action-link danger-link"
+                        type="button"
+                        [disabled]="cancellingId() === exam.id"
+                        (click)="cancelExam(exam)"
+                      >
+                        {{ cancellingId() === exam.id ? 'Annulation…' : 'Annuler' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</main>
