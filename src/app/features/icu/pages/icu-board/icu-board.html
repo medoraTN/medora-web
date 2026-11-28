@@ -1,0 +1,247 @@
+<main class="icu-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/reservations">Réservations</a>
+      <a routerLink="/beds">Lits</a>
+      <a class="active" routerLink="/icu" aria-current="page">ICU</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">RÉANIMATION</p>
+        <h1 id="page-title">ICU</h1>
+        <p class="subtitle">Suivez les patients admis et la disponibilité des lits ICU.</p>
+      </div>
+      @if (canManage()) {
+        <button class="primary-button" type="button" (click)="showAdmitForm.set(!showAdmitForm())">
+          <span aria-hidden="true">＋</span> Entrée ICU
+        </button>
+      }
+    </div>
+
+    <div class="capacity-row" aria-label="Capacité ICU">
+      <div class="capacity-item">
+        <strong>{{ freeIcuBeds().length }}</strong>
+        <span>lits libres</span>
+      </div>
+      <div class="capacity-item">
+        <strong>{{ occupiedIcuBeds().length }}</strong>
+        <span>lits occupés</span>
+      </div>
+      <div class="capacity-item">
+        <strong>{{ stays().length }}</strong>
+        <span>patients admis</span>
+      </div>
+    </div>
+
+    @if (showAdmitForm() && canManage()) {
+      <form class="panel-form" (ngSubmit)="admit()">
+        <h2>Enregistrer une entrée ICU</h2>
+        <label class="field" for="admit-patient">
+          <span>Patient</span>
+          <select id="admit-patient" name="admitPatient" [(ngModel)]="admitPatientId" required>
+            <option value="">Choisir un patient</option>
+            @for (patient of patients(); track patient.id) {
+              <option [value]="patient.id">
+                {{ patient.firstName }} {{ patient.lastName }} ({{ patient.recordNumber }})
+              </option>
+            }
+          </select>
+        </label>
+        <label class="field" for="admit-bed">
+          <span>Lit ICU libre</span>
+          <select id="admit-bed" name="admitBed" [(ngModel)]="admitBedId" required>
+            <option value="">Choisir un lit</option>
+            @for (bed of freeIcuBeds(); track bed.id) {
+              <option [value]="bed.id">{{ bed.code }}</option>
+            }
+          </select>
+        </label>
+        <label class="field" for="admit-condition">
+          <span>État</span>
+          <select id="admit-condition" name="admitCondition" [(ngModel)]="admitCondition">
+            @for (condition of conditions; track condition) {
+              <option [value]="condition">{{ conditionLabels[condition] }}</option>
+            }
+          </select>
+        </label>
+        <label class="field notes-field" for="admit-notes">
+          <span>Commentaire interne</span>
+          <input id="admit-notes" name="admitNotes" [(ngModel)]="admitNotes" />
+        </label>
+        <div class="panel-actions">
+          <button class="text-button" type="button" (click)="showAdmitForm.set(false)">Annuler</button>
+          <button class="primary-button" type="submit" [disabled]="isActing()">Admettre</button>
+        </div>
+      </form>
+    }
+
+    @if (errorMessage()) {
+      <div class="notice error-notice" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="load()">Réessayer</button>
+      </div>
+    }
+    @if (successMessage()) {
+      <div class="notice success-notice" role="status">{{ successMessage() }}</div>
+    }
+
+    <section class="results-card" aria-label="Patients ICU" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner"></span>Chargement de l’ICU…
+        </div>
+      } @else if (stays().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">▣</span>
+          <h2>Aucun patient en réanimation</h2>
+          <p>Admettez un patient sur un lit ICU libre pour démarrer le suivi.</p>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Patient</th>
+                <th scope="col">Lit</th>
+                <th scope="col">État</th>
+                <th scope="col">Entrée</th>
+                <th scope="col">Commentaire</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (stay of stays(); track stay.id) {
+                <tr>
+                  <td data-label="Patient">
+                    <strong>{{ patientName(stay.patientId) }}</strong>
+                  </td>
+                  <td data-label="Lit">{{ bedCode(stay.bedId) }}</td>
+                  <td data-label="État">
+                    @if (canManage()) {
+                      <select
+                        [attr.aria-label]="'État de ' + patientName(stay.patientId)"
+                        [ngModel]="stay.condition"
+                        (ngModelChange)="setCondition(stay, $event)"
+                        [disabled]="isActing()"
+                      >
+                        @for (condition of conditions; track condition) {
+                          <option [value]="condition">{{ conditionLabels[condition] }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <span class="status-badge" [class]="'condition-' + stay.condition.toLowerCase()">
+                        {{ conditionLabel(stay.condition) }}
+                      </span>
+                    }
+                  </td>
+                  <td data-label="Entrée">{{ stay.admittedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td data-label="Commentaire">{{ stay.internalNotes || '—' }}</td>
+                  <td class="actions-cell">
+                    <button class="action-link" type="button" (click)="showHistory(stay)">
+                      Historique
+                    </button>
+                    @if (canManage()) {
+                      <button class="action-link" type="button" (click)="openNotes(stay)">
+                        Commentaire
+                      </button>
+                      <button
+                        class="action-link danger-link"
+                        type="button"
+                        [disabled]="isActing()"
+                        (click)="discharge(stay)"
+                      >
+                        Sortie
+                      </button>
+                    }
+                  </td>
+                </tr>
+                @if (editingNotesStayId === stay.id) {
+                  <tr class="inline-panel">
+                    <td colspan="6">
+                      <form class="inline-form" (ngSubmit)="saveNotes(stay)">
+                        <label class="field notes-field" for="notes-{{ stay.id }}">
+                          <span>Commentaire interne</span>
+                          <input
+                            id="notes-{{ stay.id }}"
+                            name="notes"
+                            [(ngModel)]="notesDraft"
+                          />
+                        </label>
+                        <div class="panel-actions">
+                          <button class="text-button" type="button" (click)="closePanels()">
+                            Annuler
+                          </button>
+                          <button class="primary-button" type="submit" [disabled]="isActing()">
+                            Enregistrer
+                          </button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                }
+                @if (historyStayId() === stay.id) {
+                  <tr class="inline-panel">
+                    <td colspan="6">
+                      <div class="history-panel">
+                        <div class="history-heading">
+                          <h2>Historique — {{ patientName(stay.patientId) }}</h2>
+                          <button class="text-button" type="button" (click)="closePanels()">
+                            Fermer
+                          </button>
+                        </div>
+                        @if (history().length === 0) {
+                          <p>Aucun événement enregistré.</p>
+                        } @else {
+                          <ul>
+                            @for (entry of history(); track entry.id) {
+                              <li>
+                                <strong>{{ eventLabels[entry.event] }}</strong>
+                                @if (entry.condition) {
+                                  — {{ conditionLabels[entry.condition] }}
+                                }
+                                @if (entry.notes) {
+                                  — {{ entry.notes }}
+                                }
+                                <small>{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="beds-summary" aria-labelledby="icu-beds-title">
+      <h2 id="icu-beds-title">Lits ICU</h2>
+      @if (beds().length === 0) {
+        <p>Aucun lit ICU configuré. Créez une unité ICU et des lits depuis la page Lits.</p>
+      } @else {
+        <ul class="bed-chips">
+          @for (bed of beds(); track bed.id) {
+            <li [class]="'bed-chip status-' + bed.status.toLowerCase()">
+              <strong>{{ bed.code }}</strong>
+              <span>{{ statusLabel(bed.status) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </section>
+</main>
