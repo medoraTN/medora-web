@@ -33,6 +33,9 @@
 | `PATCH /api/patients/:id/status` | `ADMIN`, `MEDICAL` |
 | `POST /api/reservations`, `PATCH /api/reservations/:id`, `DELETE /api/reservations/:id` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 | `GET /api/reservations` | All four roles |
+| `POST /api/units`, `POST /api/beds` | `ADMIN`, `ADMIN_STAFF` |
+| `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history` | All four roles |
+| `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 | All `/api/users` endpoints | `ADMIN` only |
 
 > Every protected request checks the user’s current active state and role from the backend. Deactivation or a role change therefore takes effect immediately for existing JWTs as well.
@@ -496,6 +499,200 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 
 ---
 
+## Units and Beds
+
+### Unit Object
+```json
+{
+  "id": "unit-id",
+  "name": "Urgence Centrale",
+  "kind": "EMERGENCY",
+  "createdAt": "2030-01-01T10:00:00.000Z",
+  "updatedAt": "2030-01-01T10:00:00.000Z"
+}
+```
+
+- `kind`: `EMERGENCY` (Urgence), `OR` (Bloc), `ICU`.
+
+### Bed Object
+```json
+{
+  "id": "bed-id",
+  "unitId": "unit-id",
+  "code": "U-01",
+  "type": "STANDARD",
+  "status": "FREE",
+  "currentPatientId": null,
+  "createdAt": "2030-01-01T10:00:00.000Z",
+  "updatedAt": "2030-01-01T10:00:00.000Z"
+}
+```
+
+- `type`: `STANDARD`, `MONITORING`, `ISOLATION`.
+- `status`: `FREE`, `OCCUPIED`, `CLEANING`, `MAINTENANCE`, `RESERVED`.
+- An occupied bed cannot be assigned to another patient (`409 BED_NOT_AVAILABLE`).
+- A patient already assigned to a bed cannot be assigned again (`409 PATIENT_ALREADY_ASSIGNED`); use transfer.
+
+### Assignment History Object
+```json
+{
+  "id": "history-id",
+  "bedId": "bed-id",
+  "patientId": "patient-id",
+  "event": "ASSIGNED",
+  "fromBedId": null,
+  "toBedId": "bed-id",
+  "actorUserId": "user-id",
+  "createdAt": "2030-01-01T10:00:00.000Z"
+}
+```
+
+- `event`: `ASSIGNED`, `TRANSFERRED`, `RELEASED`.
+
+### `POST /api/units`
+Requires `ADMIN` or `ADMIN_STAFF`.
+
+**Request:**
+```json
+{
+  "name": "Urgence Centrale",
+  "kind": "EMERGENCY"
+}
+```
+
+**Success (`201 Created`):**
+```json
+{
+  "unit": { "...": "unit object" }
+}
+```
+
+### `GET /api/units`
+Requires any authenticated role.
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "unit object" }]
+}
+```
+
+### `POST /api/beds`
+Requires `ADMIN` or `ADMIN_STAFF`. Creates a free bed attached to an existing unit.
+
+**Request:**
+```json
+{
+  "unitId": "unit-id",
+  "code": "U-01",
+  "type": "STANDARD"
+}
+```
+
+- `code` is trimmed and uppercased.
+
+**Success (`201 Created`):**
+```json
+{
+  "bed": { "...": "bed object" }
+}
+```
+
+- Unknown unit returns `404 NOT_FOUND`.
+- Duplicate code in the same unit returns `409 CONFLICT`.
+
+### `GET /api/beds`
+Requires any authenticated role.
+
+**Query:**
+- `unitId` (optional)
+- `status` (optional): one of the bed statuses
+- `unitKind` (optional): `EMERGENCY`, `OR`, `ICU`
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "bed object" }]
+}
+```
+
+### `POST /api/beds/:id/assign`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Assigns a free or reserved bed to a patient.
+
+**Request:**
+```json
+{
+  "patientId": "patient-id"
+}
+```
+
+**Success (`200 OK`):**
+```json
+{
+  "bed": { "...": "occupied bed object" }
+}
+```
+
+### `POST /api/beds/:id/transfer`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Moves the patient from the source bed to a free or reserved target bed.
+
+**Request:**
+```json
+{
+  "toBedId": "target-bed-id"
+}
+```
+
+**Success (`200 OK`):**
+```json
+{
+  "from": { "...": "freed source bed" },
+  "to": { "...": "occupied target bed" }
+}
+```
+
+### `POST /api/beds/:id/release`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Frees an occupied bed.
+
+**Success (`200 OK`):**
+```json
+{
+  "bed": { "...": "free bed object" }
+}
+```
+
+### `PATCH /api/beds/:id/status`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Manual status change (not used for assign/transfer/release).
+
+**Request:**
+```json
+{
+  "status": "CLEANING"
+}
+```
+
+- Invalid transitions return `409 INVALID_BED_STATUS_TRANSITION`.
+- Occupied beds cannot be moved to cleaning/maintenance/reserved manually.
+
+**Success (`200 OK`):**
+```json
+{
+  "bed": { "...": "updated bed object" }
+}
+```
+
+### `GET /api/beds/:id/history`
+Requires any authenticated role. Returns assignment/transfer/release history involving this bed.
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "assignment history object" }]
+}
+```
+
+---
+
 ## Error Format
 
 All API errors use the following envelope:
@@ -522,9 +719,10 @@ All API errors use the following envelope:
 | `400` | `BAD_REQUEST` | Malformed JSON |
 | `401` | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` | Missing/invalid auth, inactive account, or failed login |
 | `403` | `FORBIDDEN` | Authenticated role is not allowed |
-| `404` | `NOT_FOUND` | Route, patient, reservation, or user does not exist |
-| `409` | `CONFLICTDuplicate patient dossier/phone or user email` | — |
-| `409` | `INVALID_STATUS_TRANSITION`, `INVALID_RESERVATION_TRANSITION` | Disallowed patient/reservation status change |
+| `404` | `NOT_FOUND` | Route, patient, reservation, unit, bed, or user does not exist |
+| `409` | `CONFLICT` | Duplicate patient dossier/phone, user email, or bed code in unit |
+| `409` | `INVALID_STATUS_TRANSITION`, `INVALID_RESERVATION_TRANSITION`, `INVALID_BED_STATUS_TRANSITION` | Disallowed status change |
+| `409` | `BED_NOT_AVAILABLE`, `BED_NOT_OCCUPIED`, `PATIENT_ALREADY_ASSIGNED` | Bed assignment/transfer/release conflict |
 | `409` | `SELF_MODIFICATION_FORBIDDEN`, `LAST_ADMIN_REQUIRED` | Admin safeguard triggered |
 | `413` | `PAYLOAD_TOO_LARGE` | Request body exceeds 10 KB |
 | `500` | `INTERNAL_ERROR` | Unexpected server error |

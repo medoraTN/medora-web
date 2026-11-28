@@ -54,6 +54,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'beds',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/beds/pages/bed-list/bed-list').then((m) => m.BedList),
+  },
+  {
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () =>

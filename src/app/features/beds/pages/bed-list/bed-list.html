@@ -1,0 +1,292 @@
+<main class="beds-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/reservations">Réservations</a>
+      <a class="active" routerLink="/beds" aria-current="page">Lits</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">CAPACITÉ DES SERVICES</p>
+        <h1 id="page-title">Lits</h1>
+        <p class="subtitle">Consultez et gérez les lits Urgence, Bloc et ICU.</p>
+      </div>
+      @if (canCreate()) {
+        <div class="heading-actions">
+          <button class="secondary-button" type="button" (click)="showCreateUnit = !showCreateUnit">
+            Nouveau service
+          </button>
+          <button class="primary-button" type="button" (click)="showCreateBed = !showCreateBed">
+            <span aria-hidden="true">＋</span> Nouveau lit
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (showCreateUnit && canCreate()) {
+      <form class="panel-form" (ngSubmit)="createUnit()">
+        <h2>Créer un service</h2>
+        <label class="field" for="unit-name">
+          <span>Nom</span>
+          <input id="unit-name" name="unitName" [(ngModel)]="createUnitName" required />
+        </label>
+        <label class="field" for="unit-kind">
+          <span>Type</span>
+          <select id="unit-kind" name="unitKind" [(ngModel)]="createUnitKind">
+            @for (kind of unitKinds; track kind) {
+              <option [value]="kind">{{ unitKindLabels[kind] }}</option>
+            }
+          </select>
+        </label>
+        <div class="panel-actions">
+          <button class="text-button" type="button" (click)="showCreateUnit = false">Annuler</button>
+          <button class="primary-button" type="submit" [disabled]="isActing()">Créer</button>
+        </div>
+      </form>
+    }
+
+    @if (showCreateBed && canCreate()) {
+      <form class="panel-form" (ngSubmit)="createBed()">
+        <h2>Créer un lit</h2>
+        <label class="field" for="bed-unit">
+          <span>Service</span>
+          <select id="bed-unit" name="bedUnit" [(ngModel)]="createBedUnitId" required>
+            @for (unit of units(); track unit.id) {
+              <option [value]="unit.id">{{ unit.name }} ({{ unitKindLabels[unit.kind] }})</option>
+            }
+          </select>
+        </label>
+        <label class="field" for="bed-code">
+          <span>Code</span>
+          <input id="bed-code" name="bedCode" [(ngModel)]="createBedCode" required />
+        </label>
+        <label class="field" for="bed-type">
+          <span>Type</span>
+          <select id="bed-type" name="bedType" [(ngModel)]="createBedType">
+            @for (type of types; track type) {
+              <option [value]="type">{{ typeLabels[type] }}</option>
+            }
+          </select>
+        </label>
+        <div class="panel-actions">
+          <button class="text-button" type="button" (click)="showCreateBed = false">Annuler</button>
+          <button class="primary-button" type="submit" [disabled]="isActing()">Créer</button>
+        </div>
+      </form>
+    }
+
+    <form class="filters" (ngSubmit)="load()">
+      <label class="field" for="filter-kind">
+        <span>Service</span>
+        <select id="filter-kind" name="unitKind" [(ngModel)]="selectedUnitKind">
+          <option value="">Tous les services</option>
+          @for (kind of unitKinds; track kind) {
+            <option [value]="kind">{{ unitKindLabels[kind] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field" for="filter-unit">
+        <span>Unité</span>
+        <select id="filter-unit" name="unitId" [(ngModel)]="selectedUnitId">
+          <option value="">Toutes les unités</option>
+          @for (unit of units(); track unit.id) {
+            <option [value]="unit.id">{{ unit.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field status-field" for="filter-status">
+        <span>Statut</span>
+        <select id="filter-status" name="status" [(ngModel)]="selectedStatus">
+          <option value="">Tous les statuts</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ statusLabels[status] }}</option>
+          }
+        </select>
+      </label>
+      <button class="filter-button" type="submit" [disabled]="isLoading()">Filtrer</button>
+    </form>
+
+    @if (errorMessage()) {
+      <div class="notice error-notice" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="load()">Réessayer</button>
+      </div>
+    }
+    @if (successMessage()) {
+      <div class="notice success-notice" role="status">{{ successMessage() }}</div>
+    }
+
+    <section class="results-card" aria-label="Liste des lits" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner"></span>Chargement des lits…
+        </div>
+      } @else if (beds().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">▣</span>
+          <h2>Aucun lit pour cette sélection</h2>
+          <p>Créez un service Urgence, Bloc ou ICU, puis ajoutez des lits.</p>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Lit</th>
+                <th scope="col">Service</th>
+                <th scope="col">Type</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Patient</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (bed of beds(); track bed.id) {
+                <tr>
+                  <td data-label="Lit"><strong>{{ bed.code }}</strong></td>
+                  <td data-label="Service">
+                    <span class="service-name">{{ unitName(bed.unitId) }}</span>
+                    <small>{{ unitKindLabel(bed.unitId) }}</small>
+                  </td>
+                  <td data-label="Type">{{ typeLabel(bed.type) }}</td>
+                  <td data-label="Statut">
+                    <span class="status-badge" [class]="'status-' + bed.status.toLowerCase()">
+                      <span class="status-dot" aria-hidden="true"></span
+                      >{{ statusLabel(bed.status) }}
+                    </span>
+                  </td>
+                  <td data-label="Patient">{{ patientName(bed.currentPatientId) }}</td>
+                  <td class="actions-cell">
+                    <button class="action-link" type="button" (click)="showHistory(bed)">
+                      Historique
+                    </button>
+                    @if (canManage() && bed.status !== 'OCCUPIED') {
+                      <button class="action-link" type="button" (click)="openAssign(bed)">
+                        Attribuer
+                      </button>
+                    }
+                    @if (canManage() && bed.status === 'OCCUPIED') {
+                      <button class="action-link" type="button" (click)="openTransfer(bed)">
+                        Transférer
+                      </button>
+                      <button
+                        class="action-link danger-link"
+                        type="button"
+                        [disabled]="isActing()"
+                        (click)="release(bed)"
+                      >
+                        Libérer
+                      </button>
+                    }
+                  </td>
+                </tr>
+                @if (assignBedId === bed.id) {
+                  <tr class="inline-panel">
+                    <td colspan="6">
+                      <form class="inline-form" (ngSubmit)="confirmAssign()">
+                        <label class="field" for="assign-patient-{{ bed.id }}">
+                          <span>Patient</span>
+                          <select
+                            id="assign-patient-{{ bed.id }}"
+                            name="assignPatient"
+                            [(ngModel)]="assignPatientId"
+                            required
+                          >
+                            <option value="">Choisir un patient</option>
+                            @for (patient of patients(); track patient.id) {
+                              <option [value]="patient.id">
+                                {{ patient.firstName }} {{ patient.lastName }} ({{
+                                  patient.recordNumber
+                                }})
+                              </option>
+                            }
+                          </select>
+                        </label>
+                        <div class="panel-actions">
+                          <button class="text-button" type="button" (click)="closePanels()">
+                            Annuler
+                          </button>
+                          <button class="primary-button" type="submit" [disabled]="isActing()">
+                            Confirmer
+                          </button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                }
+                @if (transferBedId === bed.id) {
+                  <tr class="inline-panel">
+                    <td colspan="6">
+                      <form class="inline-form" (ngSubmit)="confirmTransfer()">
+                        <label class="field" for="transfer-to-{{ bed.id }}">
+                          <span>Lit de destination</span>
+                          <select
+                            id="transfer-to-{{ bed.id }}"
+                            name="transferTo"
+                            [(ngModel)]="transferToBedId"
+                            required
+                          >
+                            <option value="">Choisir un lit libre</option>
+                            @for (target of freeBedsForTransfer(bed.id); track target.id) {
+                              <option [value]="target.id">
+                                {{ target.code }} — {{ unitName(target.unitId) }}
+                              </option>
+                            }
+                          </select>
+                        </label>
+                        <div class="panel-actions">
+                          <button class="text-button" type="button" (click)="closePanels()">
+                            Annuler
+                          </button>
+                          <button class="primary-button" type="submit" [disabled]="isActing()">
+                            Confirmer
+                          </button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                }
+                @if (historyBedId() === bed.id) {
+                  <tr class="inline-panel">
+                    <td colspan="6">
+                      <div class="history-panel">
+                        <div class="history-heading">
+                          <h2>Historique — {{ bed.code }}</h2>
+                          <button class="text-button" type="button" (click)="closePanels()">
+                            Fermer
+                          </button>
+                        </div>
+                        @if (history().length === 0) {
+                          <p>Aucun événement enregistré.</p>
+                        } @else {
+                          <ul>
+                            @for (entry of history(); track entry.id) {
+                              <li>
+                                <strong>{{ eventLabels[entry.event] }}</strong>
+                                — {{ patientName(entry.patientId) }}
+                                <small>{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</main>
