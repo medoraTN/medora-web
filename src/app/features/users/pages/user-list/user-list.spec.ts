@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_BASE_URL } from '../../../../core/config/api.config';
 import { ManagedUser } from '../../../../core/models/user';
 import { authInterceptor } from '../../../../core/interceptors/auth-interceptor';
@@ -146,7 +146,6 @@ describe('UserList', () => {
   it('updates role and status for another account, not the signed-in admin', () => {
     fixture.detectChanges();
     flushList();
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
 
     fixture.componentInstance.changeRole(nurse, 'SUPERVISOR');
     const role = http.expectOne(`${API_BASE_URL}/users/user-2/role`);
@@ -156,6 +155,11 @@ describe('UserList', () => {
 
     const listedNurse = fixture.componentInstance.users().find((item) => item.id === 'user-2')!;
     fixture.componentInstance.toggleStatus(listedNurse);
+    expect(fixture.componentInstance.statusChangeTarget()).toEqual({
+      user: listedNurse,
+      nextActive: false,
+    });
+    fixture.componentInstance.confirmStatusChange();
     const status = http.expectOne(`${API_BASE_URL}/users/user-2/status`);
     expect(status.request.body).toEqual({ isActive: false });
     status.flush({ user: { ...promoted, isActive: false } });

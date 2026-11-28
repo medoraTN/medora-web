@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-search-bar',
   imports: [FormsModule],
   template: `<form class="search" (ngSubmit)="submit()">
-    <label [for]="id">{{ label }}</label>
+    <label [for]="inputId">{{ label }}</label>
     <div class="control">
       <span aria-hidden="true">⌕</span
       ><input
-        [id]="id"
+        [id]="inputId"
+        [attr.aria-label]="label"
         name="query"
         type="search"
         [(ngModel)]="value"
@@ -84,7 +85,7 @@ import { FormsModule } from '@angular/forms';
   ],
 })
 export class SearchBar {
-  @Input() id = 'shared-search';
+  @Input({ alias: 'id' }) inputId = 'shared-search';
   @Input() label = 'Recherche';
   @Input() placeholder = 'Rechercher…';
   @Input() disabled = false;

@@ -6,7 +6,10 @@ import { PhonePipe } from '../../../shared/pipes/phone.pipe';
 @Component({
   selector: 'app-patient-card',
   imports: [RouterLink, PatientStatusBadge, PhonePipe],
-  template: `<a class="card" [routerLink]="['/patients', patient.id]"
+  template: `<a
+    class="card"
+    [routerLink]="['/patients', patient.id]"
+    [attr.aria-label]="'Ouvrir le dossier de ' + patient.firstName + ' ' + patient.lastName"
     ><span class="avatar">{{ patient.firstName.charAt(0) }}{{ patient.lastName.charAt(0) }}</span
     ><span class="info"
       ><strong>{{ patient.firstName }} {{ patient.lastName }}</strong

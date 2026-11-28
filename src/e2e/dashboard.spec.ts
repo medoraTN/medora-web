@@ -107,7 +107,7 @@ test.beforeEach(async ({ page }) => {
 test('shows patient counts, reservations, and a quick link to the patient record', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Tableau de bord' }).click();
+  await page.getByRole('link', { name: 'Tableau de bord' }).click();
 
   await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
   await expect(page.locator('.status-waiting .status-count')).toHaveText('1');

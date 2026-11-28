@@ -69,15 +69,15 @@ describe('ReservationList', () => {
   });
 
   it('requires confirmation before cancelling and leaves reservation unchanged on decline', () => {
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
     component.cancelReservation(reservation);
-    expect(globalThis.confirm).toHaveBeenCalled();
+    expect(component.reservationToCancel()).toEqual(reservation);
+    component.reservationToCancel.set(null);
     expect(reservationApi.cancel).not.toHaveBeenCalled();
   });
 
   it('cancels after confirmation and shows success feedback', () => {
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
     component.cancelReservation(reservation);
+    component.confirmCancellation();
     expect(reservationApi.cancel).toHaveBeenCalledWith('reservation-1');
     expect(component.successMessage()).toBe('La réservation a été annulée.');
   });

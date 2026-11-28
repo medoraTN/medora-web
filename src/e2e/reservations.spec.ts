@@ -177,12 +177,12 @@ test('edits a reservation', async ({ page }) => {
 test('asks for confirmation before cancelling a reservation', async ({ page }) => {
   await page.goto('/reservations');
   await expect(page.getByText('Imagerie')).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
   const cancelRequest = page.waitForRequest(
     (request) =>
       request.url() === `${apiUrl}/reservations/reservation-1` && request.method() === 'DELETE',
   );
   await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler la réservation' }).click();
   await cancelRequest;
   await expect(page.locator('.status-badge').getByText('Annulée')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Annuler' })).toHaveCount(0);

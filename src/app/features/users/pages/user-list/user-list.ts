@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   ManagedUser,
   USER_ROLE_LABELS,
@@ -18,7 +18,7 @@ import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/conf
 const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, ConfirmDialog],
+  imports: [DatePipe, FormsModule, ConfirmDialog],
   selector: 'app-user-list',
   styleUrl: './user-list.css',
   templateUrl: './user-list.html',
