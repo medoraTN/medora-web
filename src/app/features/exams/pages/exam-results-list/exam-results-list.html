@@ -1,0 +1,165 @@
+<main class="exams-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/reservations">Réservations</a>
+      <a routerLink="/exams">Examens</a>
+      <a class="active" routerLink="/exams/results" aria-current="page">Résultats</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">SUIVI CLINIQUE</p>
+        <h1 id="page-title">Résultats d’examen</h1>
+        <p class="subtitle">
+          Consultez les résultats publiés et accédez au détail, aux notes et aux commentaires.
+        </p>
+      </div>
+      <a class="primary-button" routerLink="/exams">Demandes d’examen</a>
+    </div>
+
+    <form class="filters" (ngSubmit)="loadExams()">
+      <label class="field" for="results-patient">
+        <span>Patient</span>
+        <select id="results-patient" name="patientId" [(ngModel)]="selectedPatientId">
+          <option value="">Tous</option>
+          @for (patient of patients(); track patient.id) {
+            <option [value]="patient.id">
+              {{ patient.firstName }} {{ patient.lastName }} · {{ patient.recordNumber }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field" for="results-type">
+        <span>Type</span>
+        <select id="results-type" name="type" [(ngModel)]="selectedType">
+          <option value="">Tous</option>
+          @for (type of types; track type) {
+            <option [value]="type">{{ typeLabels[type] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field" for="results-date">
+        <span>Date</span>
+        <input id="results-date" name="date" type="date" [(ngModel)]="selectedDate" />
+      </label>
+      @if (showAllExams) {
+        <label class="field status-field" for="results-status">
+          <span>Statut</span>
+          <select id="results-status" name="status" [(ngModel)]="selectedStatus">
+            <option value="">Tous les statuts</option>
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ statusLabels[status] }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="field toggle-field" for="results-show-all">
+        <span>Portée</span>
+        <select
+          id="results-show-all"
+          name="showAll"
+          [(ngModel)]="showAllExams"
+          (change)="toggleShowAll()"
+        >
+          <option [ngValue]="false">Résultats disponibles</option>
+          <option [ngValue]="true">Tous les examens</option>
+        </select>
+      </label>
+      <button class="filter-button" type="submit" [disabled]="isLoading()">Filtrer</button>
+    </form>
+
+    @if (errorMessage()) {
+      <div class="notice error-notice" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="loadExams()">Réessayer</button>
+      </div>
+    }
+
+    <section class="results-card" aria-label="Liste des résultats" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner"></span>Chargement des résultats…
+        </div>
+      } @else if (exams().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">▣</span>
+          <h2>Aucun examen pour cette sélection</h2>
+          <p>
+            @if (showAllExams) {
+              Ajustez les filtres ou revenez à la vue « Résultats disponibles ».
+            } @else {
+              Aucun résultat n’est encore publié. Vous pouvez afficher tous les examens avec leur
+              statut.
+            }
+          </p>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Patient</th>
+                <th scope="col">Examen</th>
+                <th scope="col">Demandé le</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Résultat</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (exam of exams(); track exam.id) {
+                <tr>
+                  <td data-label="Patient">
+                    <strong>{{ patientName(exam.patientId) }}</strong>
+                  </td>
+                  <td data-label="Examen">
+                    <span class="service-name">{{ typeLabel(exam.type) }}</span>
+                    <small>{{ exam.description }}</small>
+                  </td>
+                  <td data-label="Demandé le" class="datetime">
+                    <strong>{{ exam.requestedAt | date: 'dd/MM/yyyy' }}</strong>
+                    <small>{{ exam.requestedAt | date: 'HH:mm' }}</small>
+                  </td>
+                  <td data-label="Statut">
+                    <span class="status-badge" [class]="'status-' + exam.status.toLowerCase()">
+                      <span class="status-dot" aria-hidden="true"></span
+                      >{{ statusLabel(exam.status) }}
+                    </span>
+                  </td>
+                  <td data-label="Résultat">
+                    @if (hasResultContent(exam)) {
+                      @if (exam.resultNote) {
+                        <small>{{ exam.resultNote }}</small>
+                      }
+                      @if (exam.resultLink) {
+                        <small
+                          ><a [href]="exam.resultLink" target="_blank" rel="noopener"
+                            >Ouvrir le lien</a
+                          ></small
+                        >
+                      }
+                    } @else {
+                      <small>—</small>
+                    }
+                  </td>
+                  <td class="actions-cell">
+                    <a class="action-link" [routerLink]="['/exams', exam.id]">Voir le détail</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</main>

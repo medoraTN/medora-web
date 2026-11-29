@@ -44,6 +44,9 @@
 | `GET /api/icu/stays`, `GET /api/icu/stays/:id/history` | All four roles |
 | `GET /api/pharmacy/items`, `GET /api/pharmacy/items/:id` | All four roles |
 | `POST /api/pharmacy/items`, `PATCH /api/pharmacy/items/:id`, `PATCH /api/pharmacy/items/:id/deactivate` | `ADMIN`, `ADMIN_STAFF` |
+| `POST /api/exams`, `PATCH /api/exams/:id`, `DELETE /api/exams/:id`, `POST /api/exams/:id/result` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `GET /api/exams`, `GET /api/exams/:id`, `GET /api/exams/patient/:patientId` | All four roles |
+| `POST /api/exams/:id/comments` | `ADMIN`, `MEDICAL`, `SUPERVISOR` |
 
 > Every protected request checks the user’s current active state and role from the backend. Deactivation or a role change therefore takes effect immediately for existing JWTs as well.
 
@@ -891,6 +894,80 @@ Requires any authenticated role.
   "items": [{ "...": "icu stay history object" }]
 }
 ```
+
+---
+
+## Exam Requests (MED-28 / MED-29)
+
+Types: `BIOLOGY`, `RADIOLOGY`, `ULTRASOUND`, `CT`, `MRI`, `OTHER`. Priorities: `ROUTINE`, `URGENT`, `STAT`. Statuses: `REQUESTED`, `SCHEDULED`, `IN_PROGRESS`, `RESULT_AVAILABLE`, `CANCELLED`. Results are note/link only (no PACS/LIS/RIS integration).
+
+### `GET /api/exams`
+
+Requires any authenticated role.
+
+**Query parameters (optional):**
+
+- `bucket`: `today` | `pending` | `available`
+- `date`: `YYYY-MM-DD`
+- `status`: exam status
+- `patientId`, `type`, `priority`
+
+**Success (`200 OK`):**
+
+```json
+{ "items": [{ "...": "exam request object" }] }
+```
+
+### `GET /api/exams/:id`
+
+Requires any authenticated role. Returns the exam with chronological result comments.
+
+**Success (`200 OK`):**
+
+```json
+{
+  "examRequest": {
+    "...": "exam request object",
+    "comments": [
+      {
+        "id": "comment-id",
+        "examRequestId": "exam-id",
+        "content": "Interprétation",
+        "authorId": "user-id",
+        "author": { "id": "user-id", "firstName": "Sam", "lastName": "Staff" },
+        "createdAt": "2026-01-01T10:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+### `POST /api/exams/:id/comments`
+
+Requires `ADMIN`, `MEDICAL`, or `SUPERVISOR`.
+
+**Request:**
+
+```json
+{ "content": "Commentaire sur le résultat" }
+```
+
+**Success (`201 Created`):**
+
+```json
+{
+  "comment": {
+    "id": "comment-id",
+    "examRequestId": "exam-id",
+    "content": "Commentaire sur le résultat",
+    "authorId": "user-id",
+    "author": { "id": "user-id", "firstName": "Sam", "lastName": "Staff" },
+    "createdAt": "2026-01-01T10:00:00.000Z"
+  }
+}
+```
+
+Other exam routes from MED-28: `POST /api/exams`, `PATCH /api/exams/:id`, `DELETE /api/exams/:id`, `POST /api/exams/:id/result`, `GET /api/exams/patient/:patientId`.
 
 ---
 

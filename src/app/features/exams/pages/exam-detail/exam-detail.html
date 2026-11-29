@@ -1,0 +1,132 @@
+<main class="exams-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
+      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/reservations">Réservations</a>
+      <a routerLink="/exams">Examens</a>
+      <a routerLink="/exams/results">Résultats</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+  <a class="text-button back-link" routerLink="/exams/results">← Retour aux résultats</a>
+
+    @if (errorMessage() && !exam()) {
+      <div class="notice error-notice" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="loadDetail()">Réessayer</button>
+      </div>
+    } @else if (isLoading()) {
+      <div class="loading-state" role="status">
+        <span class="spinner"></span>Chargement de l’examen…
+      </div>
+    } @else if (exam(); as detail) {
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">DÉTAIL D’EXAMEN</p>
+          <h1 id="page-title">{{ typeLabel(detail.type) }} · {{ detail.description }}</h1>
+          <p class="subtitle">{{ patientName() }}</p>
+        </div>
+        <span class="status-badge" [class]="'status-' + detail.status.toLowerCase()">
+          <span class="status-dot" aria-hidden="true"></span>{{ statusLabel(detail.status) }}
+        </span>
+      </div>
+
+      <section class="result-panel detail-grid" aria-label="Informations">
+        <div class="detail-block">
+          <h2>Résultat</h2>
+          @if (detail.resultNote || detail.resultLink) {
+            @if (detail.resultNote) {
+              <p class="result-text">{{ detail.resultNote }}</p>
+            }
+            @if (detail.resultLink) {
+              <p>
+                <a class="action-link" [href]="detail.resultLink" target="_blank" rel="noopener"
+                  >Ouvrir le document / lien</a
+                >
+              </p>
+            }
+          } @else {
+            <p class="subtitle">Aucun résultat publié pour le moment.</p>
+          }
+        </div>
+        <div class="detail-block">
+          <h2>Demande</h2>
+          <dl class="meta-list">
+            <div>
+              <dt>Demandé le</dt>
+              <dd>{{ detail.requestedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+            </div>
+            <div>
+              <dt>Priorité</dt>
+              <dd>{{ priorityLabel(detail.priority) }}</dd>
+            </div>
+            @if (detail.scheduledAt) {
+              <div>
+                <dt>Programmé</dt>
+                <dd>{{ detail.scheduledAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+      </section>
+
+      <section class="result-panel comments-section" aria-label="Commentaires sur le résultat">
+        <h2>Commentaires</h2>
+        @if (detail.comments.length === 0) {
+          <p class="subtitle">Aucun commentaire pour l’instant.</p>
+        } @else {
+          <ul class="comment-list">
+            @for (comment of detail.comments; track comment.id) {
+              <li>
+                <p class="comment-body">{{ comment.content }}</p>
+                <p class="comment-meta">
+                  {{ authorName(comment) }} · {{ comment.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (canComment()) {
+          @if (commentError()) {
+            <div class="notice error-notice" role="alert">{{ commentError() }}</div>
+          }
+          @if (commentSuccess()) {
+            <div class="notice success-notice" role="status">{{ commentSuccess() }}</div>
+          }
+          <label class="field comment-field" for="exam-comment">
+            <span>Ajouter un commentaire</span>
+            <textarea
+              id="exam-comment"
+              name="content"
+              rows="3"
+              [(ngModel)]="commentContent"
+              placeholder="Interprétation, suivi, alerte…"
+            ></textarea>
+          </label>
+          <div class="result-actions">
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="isSavingComment()"
+              (click)="submitComment()"
+            >
+              {{ isSavingComment() ? 'Publication…' : 'Publier le commentaire' }}
+            </button>
+          </div>
+        } @else {
+          <p class="subtitle role-hint">
+            Seuls les rôles administrateur, médical et superviseur peuvent commenter un résultat.
+          </p>
+        }
+      </section>
+    }
+  </section>
+</main>
