@@ -17,6 +17,7 @@
 ## Roles and Authorization
 
 ### Roles
+
 - `ADMIN`
 - `MEDICAL`
 - `ADMIN_STAFF`
@@ -24,19 +25,21 @@
 
 ### Endpoint Access Matrix
 
-| Endpoint | Access |
-| :--- | :--- |
-| `POST /api/auth/login` | Public |
-| `GET /api/auth/me` | Any authenticated, active user |
-| `POST /api/patients` | `ADMIN`, `ADMIN_STAFF` |
-| `GET /api/patients`, `GET /api/patients/:id` | All four roles |
-| `PATCH /api/patients/:id/status` | `ADMIN`, `MEDICAL` |
-| `POST /api/reservations`, `PATCH /api/reservations/:id`, `DELETE /api/reservations/:id` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
-| `GET /api/reservations` | All four roles |
-| `POST /api/units`, `POST /api/beds` | `ADMIN`, `ADMIN_STAFF` |
-| `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history` | All four roles |
-| `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
-| All `/api/users` endpoints | `ADMIN` only |
+| Endpoint                                                                                                                                                         | Access                            |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------- |
+| `POST /api/auth/login`                                                                                                                                           | Public                            |
+| `GET /api/auth/me`                                                                                                                                               | Any authenticated, active user    |
+| `POST /api/patients`                                                                                                                                             | `ADMIN`, `ADMIN_STAFF`            |
+| `GET /api/patients`, `GET /api/patients/:id`                                                                                                                     | All four roles                    |
+| `PATCH /api/patients/:id/status`                                                                                                                                 | `ADMIN`, `MEDICAL`                |
+| `POST /api/reservations`, `PATCH /api/reservations/:id`, `DELETE /api/reservations/:id`                                                                          | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `GET /api/reservations`                                                                                                                                          | All four roles                    |
+| `POST /api/units`, `POST /api/beds`                                                                                                                              | `ADMIN`, `ADMIN_STAFF`            |
+| `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history`                                                                                                   | All four roles                    |
+| `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status`                                           | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| All `/api/users` endpoints                                                                                                                                       | `ADMIN` only                      |
+| `GET /api/operating-rooms`, `GET /api/interventions`, `GET /api/interventions/:id/history`                                                                       | All four roles                    |
+| `POST /api/operating-rooms`, `PATCH /api/operating-rooms/:id/status`, `POST /api/interventions`, `PATCH /api/interventions/:id`, `DELETE /api/interventions/:id` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 
 > Every protected request checks the user’s current active state and role from the backend. Deactivation or a role change therefore takes effect immediately for existing JWTs as well.
 
@@ -45,9 +48,11 @@
 ## Authentication
 
 ### `POST /api/auth/login`
+
 Public endpoint.
 
 **Request:**
+
 ```json
 {
   "email": "user@example.com",
@@ -56,6 +61,7 @@ Public endpoint.
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "token": "<jwt>",
@@ -76,9 +82,11 @@ Public endpoint.
 ---
 
 ### `GET /api/auth/me`
+
 Requires a bearer token (`Authorization: Bearer <token>`).
 
 **Success (`200 OK`):**
+
 ```json
 {
   "user": {
@@ -98,6 +106,7 @@ Requires a bearer token (`Authorization: Bearer <token>`).
 ## Patients
 
 ### Patient Object
+
 ```json
 {
   "id": "patient-id",
@@ -124,6 +133,7 @@ Requires a bearer token (`Authorization: Bearer <token>`).
 ---
 
 ### `POST /api/patients`
+
 Requires `ADMIN` or `ADMIN_STAFF`.
 
 - **Required fields:** `recordNumber`, `firstName`, `lastName`, `dateOfBirth`, `phone`, `arrivalReason`, `urgencyLevel`.
@@ -132,6 +142,7 @@ Requires `ADMIN` or `ADMIN_STAFF`.
 - `status` is assigned as `WAITING` by the backend and must not be sent.
 
 **Request:**
+
 ```json
 {
   "recordNumber": "D-1001",
@@ -148,6 +159,7 @@ Requires `ADMIN` or `ADMIN_STAFF`.
 ```
 
 **Success (`201 Created`):**
+
 ```json
 {
   "patient": { "...": "patient object" }
@@ -161,9 +173,11 @@ Requires `ADMIN` or `ADMIN_STAFF`.
 ---
 
 ### `GET /api/patients`
+
 Requires any authenticated role.
 
 **Query Parameters:**
+
 - `page`: integer $\ge 1$; default `1`
 - `pageSize`: integer $1$–$100$; default `20`
 - `search`: optional; partial matching across `firstName`, `lastName`, `recordNumber`, and `phone`
@@ -172,6 +186,7 @@ Requires any authenticated role.
 > Unknown query parameters are rejected (`400 VALIDATION_ERROR`).
 
 **Success (`200 OK`):**
+
 ```json
 {
   "items": [{ "...": "patient object" }],
@@ -187,9 +202,11 @@ Requires any authenticated role.
 ---
 
 ### `GET /api/patients/:id`
+
 Requires any authenticated role.
 
 **Success (`200 OK`):**
+
 ```json
 {
   "patient": { "...": "patient object" }
@@ -201,9 +218,11 @@ Requires any authenticated role.
 ---
 
 ### `PATCH /api/patients/:id/status`
+
 Requires `ADMIN` or `MEDICAL`.
 
 **Request:**
+
 ```json
 {
   "status": "IN_PROGRESS"
@@ -211,6 +230,7 @@ Requires `ADMIN` or `MEDICAL`.
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "patient": { "...": "updated patient object" }
@@ -222,6 +242,7 @@ Requires `ADMIN` or `MEDICAL`.
 - Disallowed transition returns `409 INVALID_STATUS_TRANSITION`.
 
 **Allowed Status Transitions:**
+
 - `WAITING` $\rightarrow$ `IN_PROGRESS`, `TRANSFERRED`, `CANCELLED`
 - `IN_PROGRESS` $\rightarrow$ `IN_EXAMINATION`, `WAITING_RESULT`, `READY_FOR_DISCHARGE`, `TRANSFERRED`, `CANCELLED`
 - `IN_EXAMINATION` $\rightarrow$ `IN_PROGRESS`, `WAITING_RESULT`, `READY_FOR_DISCHARGE`, `TRANSFERRED`, `CANCELLED`
@@ -236,6 +257,7 @@ Requires `ADMIN` or `MEDICAL`.
 A reservation represents a single service/prestation. `practitioner` and `examination` are optional.
 
 ### Reservation Object
+
 ```json
 {
   "id": "reservation-id",
@@ -256,6 +278,7 @@ A reservation represents a single service/prestation. `practitioner` and `examin
 ---
 
 ### `POST /api/reservations`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 
 - **Required:** `patientId`, `service`, `scheduledAt`, `durationMinutes`.
@@ -265,6 +288,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 - The backend sets `status` to `PENDING`.
 
 **Request:**
+
 ```json
 {
   "patientId": "patient-id",
@@ -277,6 +301,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 ```
 
 **Success (`201 Created`):**
+
 ```json
 {
   "reservation": { "...": "reservation object" }
@@ -289,14 +314,17 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 ---
 
 ### `GET /api/reservations`
+
 Requires any authenticated role.
 
 **Optional Query Filters:**
+
 - `date=YYYY-MM-DD`: filters the UTC calendar day
 - `status`: reservation status (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`)
 - `patientId`: patient ID
 
 **Success (`200 OK`):**
+
 ```json
 {
   "items": [{ "...": "reservation object" }]
@@ -308,6 +336,7 @@ Requires any authenticated role.
 ---
 
 ### `PATCH /api/reservations/:id`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 
 - Send one or more of: `service`, `practitioner`, `examination`, `scheduledAt`, `durationMinutes`, `status`.
@@ -316,6 +345,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 - A provided `scheduledAt` must be a future ISO 8601 date-time with a timezone.
 
 **Request:**
+
 ```json
 {
   "scheduledAt": "2026-12-01T10:00:00.000Z",
@@ -324,6 +354,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "reservation": { "...": "updated reservation object" }
@@ -334,6 +365,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 - Invalid status transitions or edits to terminal reservations return `409 INVALID_RESERVATION_TRANSITION`.
 
 **Allowed Status Transitions:**
+
 - `PENDING` $\rightarrow$ `CONFIRMED` or `CANCELLED`
 - `CONFIRMED` $\rightarrow$ `CANCELLED` or `COMPLETED`
 - `CANCELLED` and `COMPLETED` are **terminal**.
@@ -341,9 +373,11 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 ---
 
 ### `DELETE /api/reservations/:id`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Performs a **soft cancellation**; it does not delete the reservation row.
 
 **Success (`200 OK`):**
+
 ```json
 {
   "reservation": { "...": "reservation object with status: CANCELLED" }
@@ -361,6 +395,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Performs a **soft cancellation**;
 All `/api/users` endpoints require an active `ADMIN` account. User responses never include `passwordHash`.
 
 ### User Object
+
 ```json
 {
   "id": "user-id",
@@ -377,9 +412,11 @@ All `/api/users` endpoints require an active `ADMIN` account. User responses nev
 ---
 
 ### `GET /api/users`
+
 Requires `ADMIN`.
 
 **Query Parameters:**
+
 - `page`: integer $\ge 1$; default `1`
 - `pageSize`: integer $1$–$100$; default `20`
 - `search`: optional partial match on `email`, `firstName`, or `lastName`
@@ -387,6 +424,7 @@ Requires `ADMIN`.
 - `isActive`: optional literal `true` or `false`
 
 **Success (`200 OK`):**
+
 ```json
 {
   "items": [{ "...": "user object" }],
@@ -402,9 +440,11 @@ Requires `ADMIN`.
 ---
 
 ### `POST /api/users`
+
 Requires `ADMIN`. Creates an active account.
 
 **Request:**
+
 ```json
 {
   "email": "user@example.com",
@@ -419,6 +459,7 @@ Requires `ADMIN`. Creates an active account.
 - `password` length must be $1$–$128$ characters; the backend hashes it with `scrypt`.
 
 **Success (`201 Created`):**
+
 ```json
 {
   "user": { "...": "user object" }
@@ -430,9 +471,11 @@ Requires `ADMIN`. Creates an active account.
 ---
 
 ### `PATCH /api/users/:id/role`
+
 Requires `ADMIN`.
 
 **Request:**
+
 ```json
 {
   "role": "ADMIN_STAFF"
@@ -440,6 +483,7 @@ Requires `ADMIN`.
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "user": { "...": "updated user object" }
@@ -451,9 +495,11 @@ Requires `ADMIN`.
 ---
 
 ### `PATCH /api/users/:id/status`
+
 Requires `ADMIN`. Activates or deactivates the account.
 
 **Request:**
+
 ```json
 {
   "isActive": false
@@ -461,6 +507,7 @@ Requires `ADMIN`. Activates or deactivates the account.
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "user": { "...": "updated user object" }
@@ -472,9 +519,11 @@ Requires `ADMIN`. Activates or deactivates the account.
 ---
 
 ### `POST /api/users/:id/password-reset`
+
 Requires `ADMIN`. Admin-initiated password reset (there is no self-service email recovery flow).
 
 **Request:**
+
 ```json
 {
   "newPassword": "replacement-password"
@@ -482,6 +531,7 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "user": { "...": "updated user object" }
@@ -493,6 +543,7 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 ---
 
 ### Administrative Safeguards & Auditing
+
 - An administrator cannot demote or deactivate their own account (`409 SELF_MODIFICATION_FORBIDDEN`).
 - The backend prevents removal or deactivation of the last active administrator (`409 LAST_ADMIN_REQUIRED`).
 - User creation, role changes, activation/deactivation, and password resets are audit-logged; the API does not currently expose an audit-list endpoint.
@@ -502,6 +553,7 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 ## Units and Beds
 
 ### Unit Object
+
 ```json
 {
   "id": "unit-id",
@@ -515,6 +567,7 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 - `kind`: `EMERGENCY` (Urgence), `OR` (Bloc), `ICU`.
 
 ### Bed Object
+
 ```json
 {
   "id": "bed-id",
@@ -534,6 +587,7 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 - A patient already assigned to a bed cannot be assigned again (`409 PATIENT_ALREADY_ASSIGNED`); use transfer.
 
 ### Assignment History Object
+
 ```json
 {
   "id": "history-id",
@@ -550,9 +604,11 @@ Requires `ADMIN`. Admin-initiated password reset (there is no self-service email
 - `event`: `ASSIGNED`, `TRANSFERRED`, `RELEASED`.
 
 ### `POST /api/units`
+
 Requires `ADMIN` or `ADMIN_STAFF`.
 
 **Request:**
+
 ```json
 {
   "name": "Urgence Centrale",
@@ -561,6 +617,7 @@ Requires `ADMIN` or `ADMIN_STAFF`.
 ```
 
 **Success (`201 Created`):**
+
 ```json
 {
   "unit": { "...": "unit object" }
@@ -568,9 +625,11 @@ Requires `ADMIN` or `ADMIN_STAFF`.
 ```
 
 ### `GET /api/units`
+
 Requires any authenticated role.
 
 **Success (`200 OK`):**
+
 ```json
 {
   "items": [{ "...": "unit object" }]
@@ -578,9 +637,11 @@ Requires any authenticated role.
 ```
 
 ### `POST /api/beds`
+
 Requires `ADMIN` or `ADMIN_STAFF`. Creates a free bed attached to an existing unit.
 
 **Request:**
+
 ```json
 {
   "unitId": "unit-id",
@@ -592,6 +653,7 @@ Requires `ADMIN` or `ADMIN_STAFF`. Creates a free bed attached to an existing un
 - `code` is trimmed and uppercased.
 
 **Success (`201 Created`):**
+
 ```json
 {
   "bed": { "...": "bed object" }
@@ -602,14 +664,17 @@ Requires `ADMIN` or `ADMIN_STAFF`. Creates a free bed attached to an existing un
 - Duplicate code in the same unit returns `409 CONFLICT`.
 
 ### `GET /api/beds`
+
 Requires any authenticated role.
 
 **Query:**
+
 - `unitId` (optional)
 - `status` (optional): one of the bed statuses
 - `unitKind` (optional): `EMERGENCY`, `OR`, `ICU`
 
 **Success (`200 OK`):**
+
 ```json
 {
   "items": [{ "...": "bed object" }]
@@ -617,9 +682,11 @@ Requires any authenticated role.
 ```
 
 ### `POST /api/beds/:id/assign`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Assigns a free or reserved bed to a patient.
 
 **Request:**
+
 ```json
 {
   "patientId": "patient-id"
@@ -627,6 +694,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Assigns a free or reserved bed to
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "bed": { "...": "occupied bed object" }
@@ -634,9 +702,11 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Assigns a free or reserved bed to
 ```
 
 ### `POST /api/beds/:id/transfer`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Moves the patient from the source bed to a free or reserved target bed.
 
 **Request:**
+
 ```json
 {
   "toBedId": "target-bed-id"
@@ -644,6 +714,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Moves the patient from the source
 ```
 
 **Success (`200 OK`):**
+
 ```json
 {
   "from": { "...": "freed source bed" },
@@ -652,9 +723,11 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Moves the patient from the source
 ```
 
 ### `POST /api/beds/:id/release`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Frees an occupied bed.
 
 **Success (`200 OK`):**
+
 ```json
 {
   "bed": { "...": "free bed object" }
@@ -662,9 +735,11 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Frees an occupied bed.
 ```
 
 ### `PATCH /api/beds/:id/status`
+
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Manual status change (not used for assign/transfer/release).
 
 **Request:**
+
 ```json
 {
   "status": "CLEANING"
@@ -675,6 +750,7 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Manual status change (not used fo
 - Occupied beds cannot be moved to cleaning/maintenance/reserved manually.
 
 **Success (`200 OK`):**
+
 ```json
 {
   "bed": { "...": "updated bed object" }
@@ -682,9 +758,11 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Manual status change (not used fo
 ```
 
 ### `GET /api/beds/:id/history`
+
 Requires any authenticated role. Returns assignment/transfer/release history involving this bed.
 
 **Success (`200 OK`):**
+
 ```json
 {
   "items": [{ "...": "assignment history object" }]
@@ -702,9 +780,7 @@ All API errors use the following envelope:
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Données invalides.",
-    "details": [
-      { "field": "email", "message": "Adresse e-mail invalide." }
-    ]
+    "details": [{ "field": "email", "message": "Adresse e-mail invalide." }]
   }
 }
 ```
@@ -713,16 +789,37 @@ All API errors use the following envelope:
 
 ### HTTP Status & Error Codes
 
-| HTTP Status | Error Code(s) | Meaning |
-| :--- | :--- | :--- |
-| `400` | `VALIDATION_ERROR` | Invalid body, path parameter, or query |
-| `400` | `BAD_REQUEST` | Malformed JSON |
-| `401` | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` | Missing/invalid auth, inactive account, or failed login |
-| `403` | `FORBIDDEN` | Authenticated role is not allowed |
-| `404` | `NOT_FOUND` | Route, patient, reservation, unit, bed, or user does not exist |
-| `409` | `CONFLICT` | Duplicate patient dossier/phone, user email, or bed code in unit |
-| `409` | `INVALID_STATUS_TRANSITION`, `INVALID_RESERVATION_TRANSITION`, `INVALID_BED_STATUS_TRANSITION` | Disallowed status change |
-| `409` | `BED_NOT_AVAILABLE`, `BED_NOT_OCCUPIED`, `PATIENT_ALREADY_ASSIGNED` | Bed assignment/transfer/release conflict |
-| `409` | `SELF_MODIFICATION_FORBIDDEN`, `LAST_ADMIN_REQUIRED` | Admin safeguard triggered |
-| `413` | `PAYLOAD_TOO_LARGE` | Request body exceeds 10 KB |
-| `500` | `INTERNAL_ERROR` | Unexpected server error |
+| HTTP Status | Error Code(s)                                                                                  | Meaning                                                                 |
+| :---------- | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `400`       | `VALIDATION_ERROR`                                                                             | Invalid body, path parameter, or query                                  |
+| `400`       | `BAD_REQUEST`                                                                                  | Malformed JSON                                                          |
+| `401`       | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                                                       | Missing/invalid auth, inactive account, or failed login                 |
+| `403`       | `FORBIDDEN`                                                                                    | Authenticated role is not allowed                                       |
+| `404`       | `NOT_FOUND`                                                                                    | Route, patient, reservation, unit, bed, or user does not exist          |
+| `409`       | `CONFLICT`                                                                                     | Duplicate patient dossier/phone, user email, or bed code in unit        |
+| `409`       | `INVALID_STATUS_TRANSITION`, `INVALID_RESERVATION_TRANSITION`, `INVALID_BED_STATUS_TRANSITION` | Disallowed status change                                                |
+| `409`       | `BED_NOT_AVAILABLE`, `BED_NOT_OCCUPIED`, `PATIENT_ALREADY_ASSIGNED`                            | Bed assignment/transfer/release conflict                                |
+| `409`       | `ROOM_SCHEDULE_CONFLICT`, `INVALID_INTERVENTION_TRANSITION`                                    | Operating room booking overlap or disallowed intervention status change |
+| `409`       | `SELF_MODIFICATION_FORBIDDEN`, `LAST_ADMIN_REQUIRED`                                           | Admin safeguard triggered                                               |
+| `413`       | `PAYLOAD_TOO_LARGE`                                                                            | Request body exceeds 10 KB                                              |
+| `500`       | `INTERNAL_ERROR`                                                                               | Unexpected server error                                                 |
+
+---
+
+## Operating Rooms and Interventions (MED-22)
+
+Operating rooms are distinct from `Unit` records of kind `OR` and from beds. All routes require a bearer token. All four roles may read; `ADMIN`, `ADMIN_STAFF`, and `MEDICAL` may manage rooms and interventions.
+
+### Operating Rooms
+
+Statuses are `AVAILABLE`, `OCCUPIED`, `PREPARING`, `CLEANING`, and `MAINTENANCE`.
+
+`POST /api/operating-rooms` accepts `name`, `service`, and optional `status` (defaults to `AVAILABLE`), and returns `201 { "room": <OperatingRoom> }`. `GET /api/operating-rooms` returns `200 { "items": [<OperatingRoom>] }`. `PATCH /api/operating-rooms/:id/status` accepts `{ "status": "CLEANING" }` and returns `200 { "room": <OperatingRoom> }`.
+
+### Interventions
+
+Statuses are `PLANNED`, `IN_PROGRESS`, `COMPLETED`, and `CANCELLED`. `POST /api/interventions` accepts `patientId`, `operatingRoomId`, `surgeon`, `scheduledAt` (ISO 8601 with timezone), and `durationMinutes` (integer 1–1440). The initial status is `PLANNED`; success is `201 { "intervention": <Intervention> }`.
+
+`GET /api/interventions` returns `200 { "items": [<Intervention>] }` and accepts optional `date=YYYY-MM-DD`, `operatingRoomId`, and `status` filters. `date` selects interventions whose start time falls on that UTC day. `PATCH /api/interventions/:id` accepts a non-empty subset of the create fields and/or `status`, returning `200 { "intervention": <Intervention> }`. `DELETE /api/interventions/:id` soft-cancels and returns the same response shape. `GET /api/interventions/:id/history` returns `200 { "items": [<InterventionHistory>] }` newest first; each entry includes `action`, `snapshot`, `actorUserId`, and `createdAt`.
+
+Allowed transitions: `PLANNED` → `IN_PROGRESS` or `CANCELLED`; `IN_PROGRESS` → `COMPLETED` or `CANCELLED`; `COMPLETED` and `CANCELLED` are terminal. `PLANNED` and `IN_PROGRESS` reserve a room. Time slots are half-open `[start, end)`, which allows back-to-back bookings. Overlaps return `409 ROOM_SCHEDULE_CONFLICT`; invalid transitions return `409 INVALID_INTERVENTION_TRANSITION`. Invalid input returns `400 VALIDATION_ERROR`; missing patient, room, or intervention returns `404 NOT_FOUND`.

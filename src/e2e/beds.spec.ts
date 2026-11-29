@@ -172,17 +172,21 @@ test('lets staff list, filter and assign beds', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Lits' })).toBeVisible();
   await expect(page.getByText('U-01')).toBeVisible();
-  await expect(page.getByText('Urgence Centrale')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Liste des lits' }).getByText('Urgence Centrale'),
+  ).toBeVisible();
 
   await page.getByLabel('Statut').selectOption('FREE');
   await page.getByRole('button', { name: 'Filtrer' }).click();
   await expect(page.getByText('U-01')).toBeVisible();
 
   await page.getByRole('button', { name: 'Attribuer' }).click();
-  await page.getByLabel('Patient').selectOption(patient.id);
+  await page.locator('select[name="assignPatient"]').selectOption(patient.id);
   await page.getByRole('button', { name: 'Confirmer' }).click();
   await expect(page.getByText('Patient attribué au lit.')).toBeVisible();
-  await expect(page.getByText('Occupé')).toBeVisible();
+  await page.getByLabel('Statut').selectOption('OCCUPIED');
+  await page.getByRole('button', { name: 'Filtrer' }).click();
+  await expect(page.locator('.status-occupied')).toBeVisible();
 
   await page.getByRole('button', { name: 'Historique' }).click();
   await expect(page.getByText('Attribution')).toBeVisible();
