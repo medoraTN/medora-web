@@ -85,6 +85,25 @@ export const routes: Routes = [
       import('./features/pharmacy/pages/pharmacy-catalog/pharmacy-catalog').then((m) => m.PharmacyCatalog),
   },
   {
+    path: 'exams',
+    canActivate: [authGuard],
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/exams/pages/exam-list/exam-list').then((m) => m.ExamList),
+  },
+  {
+    path: 'exams/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/exams/pages/exam-form/exam-form').then((m) => m.ExamForm),
+  },
+  {
+    path: 'exams/:id/edit',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/exams/pages/exam-form/exam-form').then((m) => m.ExamForm),
+  },
+  {
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () =>
