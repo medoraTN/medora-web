@@ -93,6 +93,28 @@ test.beforeEach(async ({ page }) => {
       return;
     }
 
+    if (path === `/patients/${patient.id}/medical-record` && request.method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: corsHeaders,
+        body: JSON.stringify({
+          medicalRecord: {
+            id: 'record-1',
+            patientId: patient.id,
+            admissionReason: 'Fièvre',
+            allergies: null,
+            essentialHistory: null,
+            diagnosis: null,
+            createdAt: '2026-01-01T10:00:00.000Z',
+            updatedAt: '2026-01-01T10:00:00.000Z',
+            notes: [],
+          },
+        }),
+      });
+      return;
+    }
+
     if (path === `/patients/${patient.id}/status` && request.method() === 'PATCH') {
       currentPatient = { ...currentPatient, status: request.postDataJSON().status };
       await route.fulfill({

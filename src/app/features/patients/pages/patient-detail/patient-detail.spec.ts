@@ -30,6 +30,23 @@ describe('PatientDetail', () => {
     updatedAt: '2026-01-01T10:00:00.000Z',
   };
 
+  const medicalRecord = {
+    id: 'record-1',
+    patientId: 'patient-1',
+    admissionReason: 'Fever',
+    allergies: null,
+    essentialHistory: null,
+    diagnosis: null,
+    createdAt: '2026-01-01T10:00:00.000Z',
+    updatedAt: '2026-01-01T10:00:00.000Z',
+    notes: [],
+  };
+
+  function flushMedicalRecord(): void {
+    const request = http.expectOne(`${API_BASE_URL}/patients/patient-1/medical-record`);
+    request.flush({ medicalRecord });
+  }
+
   async function createComponent(role = 'MEDICAL'): Promise<void> {
     localStorage.clear();
     localStorage.setItem('medora.auth.token', 'test-token');
@@ -67,6 +84,7 @@ describe('PatientDetail', () => {
     const request = http.expectOne(`${API_BASE_URL}/patients/patient-1`);
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
     request.flush({ patient });
+    flushMedicalRecord();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Alex Patient');
@@ -79,6 +97,7 @@ describe('PatientDetail', () => {
     await createComponent();
     fixture.detectChanges();
     http.expectOne(`${API_BASE_URL}/patients/patient-1`).flush({ patient });
+    flushMedicalRecord();
     fixture.detectChanges();
 
     fixture.componentInstance.selectedStatus.set('IN_PROGRESS');
@@ -101,6 +120,47 @@ describe('PatientDetail', () => {
 
     expect(fixture.nativeElement.querySelector('.status-form')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Votre rôle ne permet pas');
+    expect(fixture.nativeElement.textContent).toContain('dossier médical');
+    http.expectNone(`${API_BASE_URL}/patients/patient-1/medical-record`);
+  });
+
+  it('saves the medical record fiche and adds a clinical note', async () => {
+    await createComponent();
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/patients/patient-1`).flush({ patient });
+    flushMedicalRecord();
+    fixture.detectChanges();
+
+    fixture.componentInstance.ficheDiagnosis = 'Bronchite';
+    fixture.componentInstance.saveMedicalRecord();
+    const update = http.expectOne(`${API_BASE_URL}/patients/patient-1/medical-record`);
+    expect(update.request.body).toEqual({
+      admissionReason: 'Fever',
+      allergies: null,
+      essentialHistory: null,
+      diagnosis: 'Bronchite',
+    });
+    update.flush({ medicalRecord: { ...medicalRecord, diagnosis: 'Bronchite' } });
+    fixture.detectChanges();
+
+    fixture.componentInstance.newNoteContent = 'Patient stable.';
+    fixture.componentInstance.addClinicalNote();
+    const create = http.expectOne(`${API_BASE_URL}/patients/patient-1/medical-record/notes`);
+    expect(create.request.body).toEqual({ content: 'Patient stable.' });
+    create.flush({
+      note: {
+        id: 'note-1',
+        medicalRecordId: 'record-1',
+        content: 'Patient stable.',
+        authorId: 'user-1',
+        author: { id: 'user-1', firstName: 'Sam', lastName: 'Staff' },
+        createdAt: '2026-01-02T10:00:00.000Z',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Patient stable.');
+    expect(fixture.componentInstance.medicalRecord()?.diagnosis).toBe('Bronchite');
   });
 
   it('shows a not-found state when the patient ID does not exist', async () => {

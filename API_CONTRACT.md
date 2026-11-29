@@ -32,6 +32,8 @@
 | `POST /api/patients`                                                                                                                                             | `ADMIN`, `ADMIN_STAFF`            |
 | `GET /api/patients`, `GET /api/patients/:id`                                                                                                                     | All four roles                    |
 | `PATCH /api/patients/:id/status`                                                                                                                                 | `ADMIN`, `MEDICAL`                |
+| `GET /api/patients/:patientId/medical-record`                                                                                                                    | `ADMIN`, `MEDICAL`, `SUPERVISOR`  |
+| `PATCH /api/patients/:patientId/medical-record`, `POST /api/patients/:patientId/medical-record/notes`                                                            | `ADMIN`, `MEDICAL`                |
 | `POST /api/reservations`, `PATCH /api/reservations/:id`, `DELETE /api/reservations/:id`                                                                          | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 | `GET /api/reservations`                                                                                                                                          | All four roles                    |
 | `POST /api/units`, `POST /api/beds`                                                                                                                              | `ADMIN`, `ADMIN_STAFF`            |
@@ -253,6 +255,119 @@ Requires `ADMIN` or `MEDICAL`.
 - `WAITING_RESULT` $\rightarrow$ `IN_PROGRESS`, `IN_EXAMINATION`, `READY_FOR_DISCHARGE`, `TRANSFERRED`, `CANCELLED`
 - `READY_FOR_DISCHARGE` $\rightarrow$ `IN_PROGRESS`, `DISCHARGED`, `TRANSFERRED`
 - `DISCHARGED`, `TRANSFERRED`, and `CANCELLED` are **terminal**.
+
+---
+
+## Medical Record (MED-27)
+
+Simplified medical record: one fiche per patient (auto-created on first read from the patient’s `arrivalReason`) plus append-only clinical notes.
+
+### Medical Record Object
+
+```json
+{
+  "id": "record-id",
+  "patientId": "patient-id",
+  "admissionReason": "Fièvre",
+  "allergies": null,
+  "essentialHistory": null,
+  "diagnosis": null,
+  "createdAt": "2026-01-01T10:00:00.000Z",
+  "updatedAt": "2026-01-01T10:00:00.000Z",
+  "notes": []
+}
+```
+
+- **`admissionReason`, `allergies`, `essentialHistory`, `diagnosis`:** May be `null`.
+
+### Clinical Note Object
+
+```json
+{
+  "id": "note-id",
+  "medicalRecordId": "record-id",
+  "content": "Patient stable, surveillance continue.",
+  "authorId": "user-id",
+  "author": {
+    "id": "user-id",
+    "firstName": "Sam",
+    "lastName": "Example"
+  },
+  "createdAt": "2026-01-02T14:30:00.000Z"
+}
+```
+
+- Notes are **append-only** (no edit or delete in this scope).
+
+### `GET /api/patients/:patientId/medical-record`
+
+Requires `ADMIN`, `MEDICAL`, or `SUPERVISOR`. `ADMIN_STAFF` receives `403 FORBIDDEN`.
+
+**Success (`200 OK`):**
+
+```json
+{
+  "medicalRecord": {
+    "...": "medical record object with notes array"
+  }
+}
+```
+
+- Missing patient returns `404 NOT_FOUND`.
+- Creates the fiche on first access if none exists yet.
+
+---
+
+### `PATCH /api/patients/:patientId/medical-record`
+
+Requires `ADMIN` or `MEDICAL`.
+
+**Request** (all fields optional; nullable strings clear a field):
+
+```json
+{
+  "admissionReason": "Douleur thoracique",
+  "allergies": "Pénicilline",
+  "essentialHistory": "HTA",
+  "diagnosis": "Angine"
+}
+```
+
+**Success (`200 OK`):**
+
+```json
+{
+  "medicalRecord": { "...": "updated medical record with notes" }
+}
+```
+
+- Missing patient returns `404 NOT_FOUND`.
+- Invalid input returns `400 VALIDATION_ERROR`.
+
+---
+
+### `POST /api/patients/:patientId/medical-record/notes`
+
+Requires `ADMIN` or `MEDICAL`.
+
+**Request:**
+
+```json
+{
+  "content": "Nouvelle observation clinique."
+}
+```
+
+**Success (`201 Created`):**
+
+```json
+{
+  "note": { "...": "clinical note object" }
+}
+```
+
+- Missing patient returns `404 NOT_FOUND`.
+- Empty or invalid content returns `400 VALIDATION_ERROR`.
 
 ---
 
