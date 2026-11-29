@@ -60,6 +60,12 @@ export const routes: Routes = [
       import('./features/beds/pages/bed-list/bed-list').then((m) => m.BedList),
   },
   {
+    path: 'icu',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/icu/pages/icu-board/icu-board').then((m) => m.IcuBoard),
+  },
+  {
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () =>
