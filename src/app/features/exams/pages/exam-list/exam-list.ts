@@ -38,7 +38,6 @@ export class ExamList {
   readonly canManage = computed(() =>
     ['ADMIN', 'ADMIN_STAFF', 'MEDICAL'].includes(this.auth.user()?.role ?? ''),
   );
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly exams = signal<ExamRequest[]>([]);
   readonly patients = signal<Patient[]>([]);
   readonly buckets = EXAM_BUCKETS;

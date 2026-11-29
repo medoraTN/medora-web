@@ -1,21 +1,5 @@
 <main class="interventions-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients"
-      ><span class="brand-mark">M</span><span>medora</span></a
-    >
-    <nav aria-label="Navigation principale">
-      <a routerLink="/pharmacy">Pharmacie</a>
-      <a routerLink="/patients">Patients</a><a routerLink="/reservations">Réservations</a>
-      <a routerLink="/exams">Examens</a><a routerLink="/exams/results">Résultats</a>
-      <a routerLink="/beds">Lits</a
-      ><a class="active" routerLink="/interventions" aria-current="page">Bloc</a>
-      @if (isAdmin()) {
-        <a routerLink="/users">Utilisateurs</a>
-      }
-    </nav>
-  </header>
-
-  <section class="content" aria-labelledby="page-title">
+<section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
         <p class="eyebrow">ORGANISATION DU BLOC</p>

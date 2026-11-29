@@ -1,24 +1,5 @@
 <main class="beds-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
-    </a>
-    <nav aria-label="Navigation principale">
-      <a routerLink="/patients">Patients</a>
-      <a routerLink="/reservations">Réservations</a>
-      <a routerLink="/exams">Examens</a>
-      <a routerLink="/exams/results">Résultats</a>
-      <a class="active" routerLink="/beds" aria-current="page">Lits</a>
-      <a routerLink="/interventions">Bloc</a>
-      <a routerLink="/icu">ICU</a>
-      <a routerLink="/pharmacy">Pharmacie</a>
-      @if (isAdmin()) {
-        <a routerLink="/users">Utilisateurs</a>
-      }
-    </nav>
-  </header>
-
-  <section class="content" aria-labelledby="page-title">
+<section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
         <p class="eyebrow">CAPACITÉ DES SERVICES</p>

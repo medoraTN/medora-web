@@ -10,53 +10,6 @@
   min-height: 100vh;
 }
 
-.topbar {
-  display: flex;
-  min-height: 70px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 max(24px, calc((100% - 1180px) / 2));
-  border-bottom: 1px solid rgb(4 53 58 / 8%);
-  background: #fff;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #04353a;
-  font-size: 21px;
-  font-weight: 750;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 10px;
-  background: #04353a;
-  color: white;
-}
-
-.topbar nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-.topbar nav a {
-  color: #52686b;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.topbar nav a.active {
-  color: #087e78;
-}
-
 .content {
   max-width: 1180px;
   margin: auto;
@@ -197,12 +150,6 @@ td small {
 }
 
 @media (max-width: 720px) {
-  .topbar {
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px 20px;
-    flex-direction: column;
-  }
 
   .content {
     padding: 26px 16px;

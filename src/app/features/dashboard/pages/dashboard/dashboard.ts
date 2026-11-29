@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { catchError, EMPTY, exhaustMap, merge, of, Subject, tap, timer } from 'rxjs';
 import {
   PATIENT_STATUS_LABELS,
@@ -14,8 +14,6 @@ import {
   DashboardReservation,
   DashboardSnapshot,
 } from '../../../../core/services/dashboard';
-import { Auth } from '../../../../core/services/auth';
-
 const RESERVATION_STATUS_LABELS: Record<DashboardReservation['status'], string> = {
   PENDING: 'En attente',
   CONFIRMED: 'Confirmée',
@@ -31,13 +29,9 @@ const RESERVATION_STATUS_LABELS: Record<DashboardReservation['status'], string> 
 })
 export class Dashboard {
   private readonly dashboardApi = inject(DashboardApi);
-  private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly refreshRequested = new Subject<void>();
 
-  readonly user = this.auth.user;
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly statuses = PATIENT_STATUSES;
   readonly statusLabels = PATIENT_STATUS_LABELS;
   readonly snapshot = signal<DashboardSnapshot | null>(null);
@@ -97,10 +91,5 @@ export class Dashboard {
 
   statusLabel(status: PatientStatus): string {
     return PATIENT_STATUS_LABELS[status];
-  }
-
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
   }
 }

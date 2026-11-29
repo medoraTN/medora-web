@@ -1,27 +1,5 @@
 <main class="users-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>medora</span>
-    </a>
-    <nav aria-label="Navigation principale">
-      <a routerLink="/patients">Patients</a>
-      <a routerLink="/reservations">Réservations</a>
-      <a routerLink="/beds">Lits</a>
-      <a routerLink="/interventions">Bloc</a>
-      <a routerLink="/icu">ICU</a>
-      <a routerLink="/pharmacy">Pharmacie</a>
-      <a routerLink="/exams">Examens</a>
-      <a routerLink="/dashboard">Tableau de bord</a>
-      <a class="active" routerLink="/users" aria-current="page">Utilisateurs</a>
-    </nav>
-    <div class="account-actions">
-      <span class="user-greeting">Bonjour, {{ user()?.firstName }}</span>
-      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
-    </div>
-  </header>
-
-  <section class="content" aria-labelledby="page-title">
+<section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
         <p class="eyebrow">ADMINISTRATION</p>

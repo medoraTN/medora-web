@@ -1,25 +1,5 @@
 <main class="reservations-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
-    </a>
-    <nav aria-label="Navigation principale">
-      <a routerLink="/patients">Patients</a>
-      <a class="active" routerLink="/reservations" aria-current="page">Réservations</a>
-      <a routerLink="/reservations/reminders">Rappels</a>
-      <a routerLink="/exams">Examens</a>
-      <a routerLink="/exams/results">Résultats</a>
-      <a routerLink="/beds">Lits</a>
-      <a routerLink="/interventions">Bloc</a>
-      <a routerLink="/icu">ICU</a>
-      <a routerLink="/pharmacy">Pharmacie</a>
-      @if (isAdmin()) {
-        <a routerLink="/users">Utilisateurs</a>
-      }
-    </nav>
-  </header>
-
-  <section class="content" aria-labelledby="page-title">
+<section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
         <p class="eyebrow">ORGANISATION DES SOINS</p>
@@ -28,11 +8,14 @@
           Planifiez les créneaux consultation, examen, laboratoire, imagerie et bloc.
         </p>
       </div>
-      @if (canManage()) {
-        <button class="primary-button" type="button" (click)="createReservation()">
-          <span aria-hidden="true">＋</span> Nouvelle réservation
-        </button>
-      }
+      <div class="heading-actions">
+        <a class="secondary-link" routerLink="/reservations/reminders">Rappels</a>
+        @if (canManage()) {
+          <button class="primary-button" type="button" (click)="createReservation()">
+            Nouvelle réservation
+          </button>
+        }
+      </div>
     </div>
 
     <form class="filters" (ngSubmit)="loadReservations()">

@@ -13,7 +13,6 @@ export class PharmacyCatalog {
   private readonly api = inject(PharmacyApi);
   private readonly auth = inject(Auth);
   readonly canManage = computed(() => ['ADMIN', 'ADMIN_STAFF'].includes(this.auth.user()?.role ?? ''));
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly items = signal<PharmacyItem[]>([]);
   readonly loading = signal(true);
   readonly acting = signal(false);

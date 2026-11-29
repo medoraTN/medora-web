@@ -10,48 +10,6 @@
   min-height: 100vh;
 }
 
-.topbar {
-  display: flex;
-  min-height: 74px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 max(32px, calc((100% - 1180px) / 2));
-  border-bottom: 1px solid rgb(4 53 58 / 8%);
-  background: #fff;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #04353a;
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #5ac5c8;
-  font-size: 19px;
-}
-
-.account-actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.user-greeting {
-  color: #52676b;
-  font-size: 13px;
-}
-
 button,
 input,
 select {
@@ -60,21 +18,6 @@ select {
 
 button {
   cursor: pointer;
-}
-
-.sign-out {
-  padding: 9px 13px;
-  border: 1px solid #e3e6e9;
-  border-radius: 8px;
-  background: #fff;
-  color: #28484d;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.sign-out:hover {
-  border-color: #5ac5c8;
-  background: #f3fbfb;
 }
 
 .content {
@@ -598,14 +541,6 @@ h2 {
 }
 
 @media (max-width: 600px) {
-  .topbar {
-    min-height: 64px;
-    padding: 0 18px;
-  }
-
-  .user-greeting {
-    display: none;
-  }
 
   .content {
     width: calc(100% - 32px);

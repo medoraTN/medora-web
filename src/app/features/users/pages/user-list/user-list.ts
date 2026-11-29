@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import {
   ManagedUser,
   USER_ROLE_LABELS,
@@ -17,7 +16,7 @@ import { UserApi } from '../../../../core/services/user-api';
 const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule],
   selector: 'app-user-list',
   styleUrl: './user-list.css',
   templateUrl: './user-list.html',
@@ -25,11 +24,10 @@ const MIN_PASSWORD_LENGTH = 8;
 export class UserList {
   private readonly userApi = inject(UserApi);
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private requestNumber = 0;
 
-  readonly user = this.auth.user;
+  private readonly currentUser = this.auth.user;
   readonly users = signal<ManagedUser[]>([]);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -113,7 +111,7 @@ export class UserList {
   }
 
   isCurrentUser(managed: ManagedUser): boolean {
-    return managed.id === this.user()?.id;
+    return managed.id === this.currentUser()?.id;
   }
 
   openCreateForm(): void {
@@ -268,11 +266,6 @@ export class UserList {
           );
         },
       });
-  }
-
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
   }
 
   private replaceUser(updated: ManagedUser): void {

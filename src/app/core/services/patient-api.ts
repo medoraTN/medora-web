@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 import {
+  CreatePatientPayload,
   PatientListResponse,
   PatientQuery,
   PatientResponse,
@@ -25,6 +26,10 @@ export class PatientApi {
 
   getById(id: string): Observable<PatientResponse> {
     return this.http.get<PatientResponse>(`${API_BASE_URL}/patients/${encodeURIComponent(id)}`);
+  }
+
+  create(payload: CreatePatientPayload): Observable<PatientResponse> {
+    return this.http.post<PatientResponse>(`${API_BASE_URL}/patients`, payload);
   }
 
   updateStatus(id: string, status: PatientStatus): Observable<PatientResponse> {

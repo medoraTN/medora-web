@@ -10,38 +10,6 @@
   min-height: 100vh;
 }
 
-.topbar {
-  display: flex;
-  min-height: 74px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 max(32px, calc((100% - 1180px) / 2));
-  border-bottom: 1px solid rgb(4 53 58 / 8%);
-  background: #fff;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #04353a;
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #5ac5c8;
-  font-size: 19px;
-}
-
 nav {
   display: flex;
   height: 74px;
@@ -64,17 +32,6 @@ nav a:hover,
 nav a.active {
   border-color: #5ac5c8;
   color: #087277;
-}
-
-.account-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.user-greeting {
-  color: #52676b;
-  font-size: 13px;
 }
 
 button,
@@ -100,7 +57,6 @@ button {
   font-weight: 650;
 }
 
-.sign-out:hover,
 .clear-button:hover,
 .page-button:hover:not(:disabled),
 .action-button:hover:not(:disabled) {
@@ -601,11 +557,6 @@ tbody tr:hover {
 }
 
 @media (max-width: 960px) {
-  .topbar {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 14px 20px;
-  }
 
   nav {
     order: 3;

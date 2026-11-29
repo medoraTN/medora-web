@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   PATIENT_SEX_LABELS,
   PATIENT_STATUS_LABELS,
@@ -25,7 +25,6 @@ import { PatientApi } from '../../../../core/services/patient-api';
 })
 export class PatientDetail {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly patientApi = inject(PatientApi);
   private readonly medicalApi = inject(MedicalApi);
   private readonly auth = inject(Auth);
@@ -33,7 +32,6 @@ export class PatientDetail {
   private requestNumber = 0;
   private medicalRequestNumber = 0;
 
-  readonly user = this.auth.user;
   readonly canReadMedicalRecord = computed(() =>
     ['ADMIN', 'MEDICAL', 'SUPERVISOR'].includes(this.auth.user()?.role ?? ''),
   );
@@ -267,8 +265,4 @@ export class PatientDetail {
     return PATIENT_SEX_LABELS[sex];
   }
 
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
-  }
 }

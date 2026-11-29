@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Patient } from '../../../../core/models/patient';
 import {
@@ -23,7 +22,7 @@ import { InterventionApi } from '../../../../core/services/intervention-api';
 import { PatientApi } from '../../../../core/services/patient-api';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule],
   selector: 'app-intervention-board',
   styleUrl: './intervention-board.css',
   templateUrl: './intervention-board.html',
@@ -38,7 +37,6 @@ export class InterventionBoard {
   readonly canManage = computed(() =>
     ['ADMIN', 'ADMIN_STAFF', 'MEDICAL'].includes(this.auth.user()?.role ?? ''),
   );
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly rooms = signal<OperatingRoom[]>([]);
   readonly interventions = signal<Intervention[]>([]);
   readonly patients = signal<Patient[]>([]);

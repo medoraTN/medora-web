@@ -8,34 +8,6 @@
 .beds-page {
   min-height: 100vh;
 }
-.topbar {
-  display: flex;
-  min-height: 70px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 max(24px, calc((100% - 1180px) / 2));
-  border-bottom: 1px solid rgb(4 53 58 / 8%);
-  background: #fff;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #04353a;
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.6px;
-  text-decoration: none;
-}
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #5ac5c8;
-  font-size: 19px;
-}
 nav {
   display: flex;
   height: 70px;
@@ -466,9 +438,6 @@ td small {
   }
 }
 @media (max-width: 760px) {
-  .topbar {
-    padding: 0 20px;
-  }
   nav {
     gap: 16px;
   }
@@ -500,22 +469,12 @@ td small {
   }
 }
 @media (max-width: 600px) {
-  .topbar {
-    min-height: 62px;
-  }
   nav {
     height: 62px;
     gap: 12px;
   }
   nav a {
     font-size: 11px;
-  }
-  .brand {
-    font-size: 18px;
-  }
-  .brand-mark {
-    width: 30px;
-    height: 30px;
   }
   .filters {
     grid-template-columns: 1fr;

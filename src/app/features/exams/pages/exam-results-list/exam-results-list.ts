@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,8 +16,6 @@ import {
 } from '../../../../core/models/exam-request';
 import { PatientApi } from '../../../../core/services/patient-api';
 import { ExamApi } from '../../../../core/services/exam-api';
-import { Auth } from '../../../../core/services/auth';
-
 @Component({
   imports: [DatePipe, FormsModule, RouterLink],
   selector: 'app-exam-results-list',
@@ -28,10 +26,8 @@ export class ExamResultsList {
   private readonly patientApi = inject(PatientApi);
   private readonly examApi = inject(ExamApi);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly auth = inject(Auth);
   private requestNumber = 0;
 
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly exams = signal<ExamRequest[]>([]);
   readonly patients = signal<Patient[]>([]);
   readonly types = EXAM_TYPES;
