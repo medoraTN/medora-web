@@ -500,3 +500,65 @@ td small {
     animation-duration: 0.01ms !important;
   }
 }
+
+.view-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #d7dfe2;
+  border-radius: 999px;
+  background: #f7fafb;
+}
+.view-toggle button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+  color: #5f7177;
+}
+.view-toggle button.active {
+  background: #0f766e;
+  color: #fff;
+}
+tr.is-today {
+  background: #f0faf8;
+}
+.today-tag {
+  display: inline-block;
+  margin-top: 4px;
+  color: #0f766e;
+  font-weight: 700;
+}
+.status-in_progress {
+  color: #1d4ed8;
+}
+.status-postponed {
+  color: #b45309;
+}
+.history-panel {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid #d7dfe2;
+  border-radius: 16px;
+  background: #fff;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-panel ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.history-panel li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #edf0f1;
+}

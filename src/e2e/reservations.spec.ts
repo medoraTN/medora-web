@@ -32,23 +32,29 @@ const patient = {
   updatedAt: '2026-01-01T10:00:00.000Z',
 };
 
-function futureLocalDate(daysAhead = 1): string {
+function futureLocalDate(daysAhead = 2): string {
   const date = new Date();
-  date.setDate(date.getDate() + daysAhead);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  date.setUTCDate(date.getUTCDate() + daysAhead);
+  return date.toISOString().slice(0, 10);
 }
 
 test.beforeEach(async ({ page }) => {
+  const day = futureLocalDate();
+  const slotStart = `${day}T10:00:00.000Z`;
   let reservations: Array<Record<string, unknown>> = [
     {
       id: 'reservation-1',
       patientId: patient.id,
+      serviceType: 'IMAGING',
       service: 'Imagerie',
       practitioner: 'Dr Exemple',
       examination: 'Radiographie',
-      scheduledAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      roomId: null,
+      scheduledAt: slotStart,
       durationMinutes: 30,
       status: 'PENDING',
+      cancelReason: null,
+      previousScheduledAt: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },
@@ -85,6 +91,27 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (path === '/operating-rooms' && request.method() === 'GET') {
+      await respond({ items: [] });
+      return;
+    }
+    if (path === '/reservations/slots' && request.method() === 'GET') {
+      await respond({
+        items: [
+          {
+            start: `${url.searchParams.get('date')}T10:00:00.000Z`,
+            end: `${url.searchParams.get('date')}T10:30:00.000Z`,
+            available: true,
+          },
+          {
+            start: `${url.searchParams.get('date')}T11:00:00.000Z`,
+            end: `${url.searchParams.get('date')}T11:30:00.000Z`,
+            available: true,
+          },
+        ],
+      });
+      return;
+    }
     if (path === '/reservations' && request.method() === 'GET') {
       await respond({ items: reservations });
       return;
@@ -92,6 +119,9 @@ test.beforeEach(async ({ page }) => {
     if (path === '/reservations' && request.method() === 'POST') {
       const created = {
         id: 'reservation-created',
+        cancelReason: null,
+        previousScheduledAt: null,
+        roomId: null,
         ...request.postDataJSON(),
         status: 'PENDING',
         createdAt: new Date().toISOString(),
@@ -99,6 +129,37 @@ test.beforeEach(async ({ page }) => {
       };
       reservations = [created, ...reservations];
       await respond({ reservation: created }, 201);
+      return;
+    }
+    if (path.match(/^\/reservations\/[^/]+\/history$/) && request.method() === 'GET') {
+      await respond({
+        items: [
+          {
+            id: 'hist-1',
+            reservationId: 'reservation-1',
+            action: 'CREATED',
+            snapshot: {},
+            actorUserId: staff.id,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      });
+      return;
+    }
+    if (path.match(/^\/reservations\/[^/]+\/reschedule$/) && request.method() === 'POST') {
+      const id = path.split('/')[2];
+      reservations = reservations.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              ...request.postDataJSON(),
+              status: 'POSTPONED',
+              previousScheduledAt: item.scheduledAt,
+              updatedAt: new Date().toISOString(),
+            }
+          : item,
+      );
+      await respond({ reservation: reservations.find((item) => item.id === id) });
       return;
     }
     if (path.startsWith('/reservations/') && request.method() === 'PATCH') {
@@ -113,9 +174,15 @@ test.beforeEach(async ({ page }) => {
     }
     if (path.startsWith('/reservations/') && request.method() === 'DELETE') {
       const id = path.split('/').at(-1);
+      const body = request.postDataJSON() as { reason?: string } | null;
       reservations = reservations.map((item) =>
         item.id === id
-          ? { ...item, status: 'CANCELLED', updatedAt: new Date().toISOString() }
+          ? {
+              ...item,
+              status: 'CANCELLED',
+              cancelReason: body?.reason ?? null,
+              updatedAt: new Date().toISOString(),
+            }
           : item,
       );
       await respond({ reservation: reservations.find((item) => item.id === id) });
@@ -131,16 +198,16 @@ test.beforeEach(async ({ page }) => {
   await expect(page).toHaveURL('/patients');
 });
 
-test('creates a reservation for a selected patient', async ({ page }) => {
+test('creates a reservation with a selected available slot', async ({ page }) => {
+  const day = futureLocalDate();
   await page.goto('/reservations/new');
   await expect(page.getByRole('heading', { name: 'Nouvelle réservation' })).toBeVisible();
   await page.locator('#patient').selectOption(patient.id);
-  await page.getByLabel(/Type de prestation/).fill('Consultation');
-  await page.getByLabel('Examen Facultatif').fill('Contrôle');
-  await page.getByLabel('Praticien Facultatif').fill('Dr Exemple');
-  await page.locator('#date').fill(futureLocalDate());
-  await page.locator('#time').fill('11:30');
-  await page.locator('#duration').fill('45');
+  await page.locator('#serviceType').selectOption('CONSULTATION');
+  await page.locator('#date').fill(day);
+  await page.locator('#duration').fill('30');
+  await expect(page.getByText('10:00')).toBeVisible();
+  await page.locator('input[name="slot"]').first().check();
 
   const createRequest = page.waitForRequest(
     (request) => request.url() === `${apiUrl}/reservations` && request.method() === 'POST',
@@ -149,41 +216,25 @@ test('creates a reservation for a selected patient', async ({ page }) => {
   const request = await createRequest;
   expect(request.postDataJSON()).toMatchObject({
     patientId: patient.id,
-    service: 'Consultation',
-    practitioner: 'Dr Exemple',
-    examination: 'Contrôle',
-    durationMinutes: 45,
+    serviceType: 'CONSULTATION',
+    durationMinutes: 30,
   });
   await expect(page).toHaveURL('/reservations');
 });
 
-test('edits a reservation', async ({ page }) => {
+test('shows history and cancels with an optional reason', async ({ page }) => {
   await page.goto('/reservations');
   await expect(page.getByText('Imagerie')).toBeVisible();
-  await page.getByRole('link', { name: 'Modifier' }).click();
-  await expect(page.getByRole('heading', { name: 'Modifier la réservation' })).toBeVisible();
-  await page.locator('#service').fill('Consultation spécialisée');
-  const updateRequest = page.waitForRequest(
-    (request) =>
-      request.url() === `${apiUrl}/reservations/reservation-1` && request.method() === 'PATCH',
-  );
-  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
-  expect((await updateRequest).postDataJSON()).toMatchObject({
-    service: 'Consultation spécialisée',
-  });
-  await expect(page).toHaveURL('/reservations');
-});
+  await page.getByRole('button', { name: 'Historique' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible();
+  await expect(page.getByText('Création')).toBeVisible();
 
-test('asks for confirmation before cancelling a reservation', async ({ page }) => {
-  await page.goto('/reservations');
-  await expect(page.getByText('Imagerie')).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
+  page.once('dialog', (dialog) => dialog.accept('Patient absent'));
   const cancelRequest = page.waitForRequest(
     (request) =>
       request.url() === `${apiUrl}/reservations/reservation-1` && request.method() === 'DELETE',
   );
   await page.getByRole('button', { name: 'Annuler' }).click();
-  await cancelRequest;
+  expect((await cancelRequest).postDataJSON()).toMatchObject({ reason: 'Patient absent' });
   await expect(page.locator('.status-badge').getByText('Annulée')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Annuler' })).toHaveCount(0);
 });

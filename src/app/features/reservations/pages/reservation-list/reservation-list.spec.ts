@@ -14,17 +14,22 @@ describe('ReservationList', () => {
   let reservationApi: {
     list: ReturnType<typeof vi.fn>;
     cancel: ReturnType<typeof vi.fn>;
+    history: ReturnType<typeof vi.fn>;
   };
 
   const reservation = {
     id: 'reservation-1',
     patientId: 'patient-1',
+    serviceType: 'IMAGING' as const,
     service: 'Imagerie',
     practitioner: null,
     examination: 'Radiographie',
+    roomId: null,
     scheduledAt: '2030-06-01T09:00:00.000Z',
     durationMinutes: 30,
     status: 'PENDING' as const,
+    cancelReason: null,
+    previousScheduledAt: null,
     createdAt: '2030-01-01T10:00:00.000Z',
     updatedAt: '2030-01-01T10:00:00.000Z',
   };
@@ -40,6 +45,7 @@ describe('ReservationList', () => {
     reservationApi = {
       list: vi.fn().mockReturnValue(of({ items: [reservation] })),
       cancel: vi.fn().mockReturnValue(of({ reservation: { ...reservation, status: 'CANCELLED' } })),
+      history: vi.fn().mockReturnValue(of({ items: [] })),
     };
     await TestBed.configureTestingModule({
       imports: [ReservationList],
@@ -61,24 +67,39 @@ describe('ReservationList', () => {
     expect(component.reservations()).toEqual([reservation]);
   });
 
-  it('applies day and status filters', () => {
+  it('applies day, status and service filters', () => {
     component.selectedDate = '2030-06-01';
     component.selectedStatus = 'PENDING';
+    component.selectedServiceType = 'IMAGING';
     component.loadReservations();
-    expect(reservationApi.list).toHaveBeenLastCalledWith({ date: '2030-06-01', status: 'PENDING' });
+    expect(reservationApi.list).toHaveBeenLastCalledWith({
+      date: '2030-06-01',
+      status: 'PENDING',
+      serviceType: 'IMAGING',
+    });
+  });
+
+  it('loads the week range when week view is selected', () => {
+    // 2030-06-04 is a Tuesday → ISO week Mon 2030-06-03 … Sun 2030-06-09
+    component.selectedDate = '2030-06-04';
+    component.setViewMode('week');
+    expect(reservationApi.list).toHaveBeenLastCalledWith({
+      dateFrom: '2030-06-03',
+      dateTo: '2030-06-09',
+    });
   });
 
   it('requires confirmation before cancelling and leaves reservation unchanged on decline', () => {
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+    vi.spyOn(globalThis, 'prompt').mockReturnValue(null);
     component.cancelReservation(reservation);
-    expect(globalThis.confirm).toHaveBeenCalled();
+    expect(globalThis.prompt).toHaveBeenCalled();
     expect(reservationApi.cancel).not.toHaveBeenCalled();
   });
 
   it('cancels after confirmation and shows success feedback', () => {
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    vi.spyOn(globalThis, 'prompt').mockReturnValue('Absent');
     component.cancelReservation(reservation);
-    expect(reservationApi.cancel).toHaveBeenCalledWith('reservation-1');
+    expect(reservationApi.cancel).toHaveBeenCalledWith('reservation-1', 'Absent');
     expect(component.successMessage()).toBe('La réservation a été annulée.');
   });
 

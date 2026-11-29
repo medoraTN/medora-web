@@ -12,7 +12,6 @@
       <a routerLink="/interventions">Bloc</a>
       <a routerLink="/icu">ICU</a>
       <a routerLink="/pharmacy">Pharmacie</a>
-      <a routerLink="/exams">Examens</a>
       @if (isAdmin()) {
         <a routerLink="/users">Utilisateurs</a>
       }
@@ -24,7 +23,9 @@
       <div>
         <p class="eyebrow">ORGANISATION DES SOINS</p>
         <h1 id="page-title">Réservations</h1>
-        <p class="subtitle">Consultez et organisez les rendez-vous de vos patients.</p>
+        <p class="subtitle">
+          Planifiez les créneaux consultation, examen, laboratoire, imagerie et bloc.
+        </p>
       </div>
       @if (canManage()) {
         <button class="primary-button" type="button" (click)="createReservation()">
@@ -34,9 +35,34 @@
     </div>
 
     <form class="filters" (ngSubmit)="loadReservations()">
+      <div class="view-toggle" role="group" aria-label="Période">
+        <button
+          type="button"
+          [class.active]="viewMode === 'day'"
+          (click)="setViewMode('day')"
+        >
+          Jour
+        </button>
+        <button
+          type="button"
+          [class.active]="viewMode === 'week'"
+          (click)="setViewMode('week')"
+        >
+          Semaine
+        </button>
+      </div>
       <label class="field date-field" for="reservation-date">
-        <span>Date</span>
+        <span>{{ viewMode === 'week' ? 'Semaine du' : 'Date' }}</span>
         <input id="reservation-date" name="date" type="date" [(ngModel)]="selectedDate" />
+      </label>
+      <label class="field status-field" for="reservation-service">
+        <span>Service</span>
+        <select id="reservation-service" name="serviceType" [(ngModel)]="selectedServiceType">
+          <option value="">Tous les services</option>
+          @for (type of serviceTypes; track type) {
+            <option [value]="type">{{ serviceTypeLabel(type) }}</option>
+          }
+        </select>
       </label>
       <label class="field status-field" for="reservation-status">
         <span>Statut</span>
@@ -48,7 +74,7 @@
         </select>
       </label>
       <button class="filter-button" type="submit" [disabled]="isLoading()">Filtrer</button>
-      @if (selectedDate) {
+      @if (selectedDate && viewMode === 'day') {
         <button class="text-button" type="button" (click)="clearDate()">Toutes les dates</button>
       }
     </form>
@@ -89,7 +115,7 @@
             <thead>
               <tr>
                 <th scope="col">Patient</th>
-                <th scope="col">Prestation</th>
+                <th scope="col">Service</th>
                 <th scope="col">Date et heure</th>
                 <th scope="col">Durée</th>
                 <th scope="col">Statut</th>
@@ -98,17 +124,27 @@
             </thead>
             <tbody>
               @for (reservation of reservations(); track reservation.id) {
-                <tr>
+                <tr [class.is-today]="isToday(reservation)">
                   <td data-label="Patient">
                     <strong>{{ patientName(reservation.patientId) }}</strong>
+                    @if (isToday(reservation)) {
+                      <small class="today-tag">Aujourd’hui</small>
+                    }
                   </td>
-                  <td data-label="Prestation">
-                    <span class="service-name">{{ reservation.service }}</span>
+                  <td data-label="Service">
+                    <span class="service-name">{{ serviceTypeLabel(reservation.serviceType) }}</span>
+                    <small>{{ reservation.service }}</small>
                     @if (reservation.examination) {
                       <small>{{ reservation.examination }}</small>
                     }
                     @if (reservation.practitioner) {
                       <small>{{ reservation.practitioner }}</small>
+                    }
+                    @if (reservation.previousScheduledAt) {
+                      <small
+                        >Reportée depuis
+                        {{ reservation.previousScheduledAt | date: 'dd/MM/yyyy HH:mm' }}</small
+                      >
                     }
                   </td>
                   <td data-label="Date et heure" class="datetime">
@@ -126,12 +162,17 @@
                     </span>
                   </td>
                   <td class="actions-cell">
+                    <button class="action-link" type="button" (click)="openHistory(reservation)">
+                      Historique
+                    </button>
                     @if (canEdit(reservation)) {
                       <a
                         class="action-link"
                         [routerLink]="['/reservations', reservation.id, 'edit']"
-                        >Modifier</a
+                        >Modifier / Reporter</a
                       >
+                    }
+                    @if (canCancel(reservation)) {
                       <button
                         class="action-link danger-link"
                         type="button"
@@ -149,5 +190,28 @@
         </div>
       }
     </section>
+
+    @if (historyReservationId()) {
+      <aside class="history-panel" aria-label="Historique de la réservation">
+        <div class="history-header">
+          <h2>Historique</h2>
+          <button type="button" class="text-button" (click)="closeHistory()">Fermer</button>
+        </div>
+        @if (historyLoading()) {
+          <p>Chargement…</p>
+        } @else if (historyItems().length === 0) {
+          <p>Aucun événement.</p>
+        } @else {
+          <ul>
+            @for (item of historyItems(); track item.id) {
+              <li>
+                <strong>{{ historyActionLabel(item.action) }}</strong>
+                <small>{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+    }
   </section>
 </main>
