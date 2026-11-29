@@ -42,6 +42,8 @@
 | `POST /api/operating-rooms`, `PATCH /api/operating-rooms/:id/status`, `POST /api/interventions`, `PATCH /api/interventions/:id`, `DELETE /api/interventions/:id` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 | `POST /api/icu/stays`, `PATCH /api/icu/stays/:id/condition`, `PATCH /api/icu/stays/:id/notes`, `POST /api/icu/stays/:id/discharge` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 | `GET /api/icu/stays`, `GET /api/icu/stays/:id/history` | All four roles |
+| `GET /api/pharmacy/items`, `GET /api/pharmacy/items/:id` | All four roles |
+| `POST /api/pharmacy/items`, `PATCH /api/pharmacy/items/:id`, `PATCH /api/pharmacy/items/:id/deactivate` | `ADMIN`, `ADMIN_STAFF` |
 
 > Every protected request checks the user’s current active state and role from the backend. Deactivation or a role change therefore takes effect immediately for existing JWTs as well.
 
@@ -922,6 +924,7 @@ All API errors use the following envelope:
 | `409`       | `BED_NOT_AVAILABLE`, `BED_NOT_OCCUPIED`, `PATIENT_ALREADY_ASSIGNED`                            | Bed assignment/transfer/release conflict                                |
 | `409`       | `ROOM_SCHEDULE_CONFLICT`, `INVALID_INTERVENTION_TRANSITION`                                    | Operating room booking overlap or disallowed intervention status change |
 | `409`       | `BED_NOT_ICU`, `PATIENT_ALREADY_IN_ICU`, `ICU_BED_OCCUPIED`, `ICU_STAY_ALREADY_DISCHARGED`   | ICU admission/discharge conflict                                        |
+| `409`       | `CONFLICT`                                                                                   | Catalogue uniqueness conflict (reserved if a future unique key is added) |
 | `409`       | `SELF_MODIFICATION_FORBIDDEN`, `LAST_ADMIN_REQUIRED`                                           | Admin safeguard triggered                                               |
 | `413`       | `PAYLOAD_TOO_LARGE`                                                                            | Request body exceeds 10 KB                                              |
 | `500`       | `INTERNAL_ERROR`                                                                               | Unexpected server error                                                 |
@@ -929,6 +932,18 @@ All API errors use the following envelope:
 ---
 
 ## Operating Rooms and Interventions (MED-22)
+
+## Pharmacy Catalog (MED-24)
+
+All routes require a bearer token. `ADMIN`, `MEDICAL`, `ADMIN_STAFF`, and `SUPERVISOR` can read/search; only `ADMIN` and `ADMIN_STAFF` can create, edit, or deactivate items. Categories are `MEDICATION`, `CONSUMABLE`, and `EQUIPMENT`.
+
+- `POST /api/pharmacy/items` accepts `{ name, category, unit, quantity, alertThreshold }`; quantity and threshold must be non-negative integers. Returns `201 { "item": <PharmacyItem> }`.
+- `GET /api/pharmacy/items` returns `{ "items": [...] }`; optional query parameters are `search` (case-insensitive name substring), `category`, and `active=true|false` (default is active only).
+- `GET /api/pharmacy/items/:id` returns `{ "item": <PharmacyItem> }`.
+- `PATCH /api/pharmacy/items/:id` accepts a non-empty subset of the creation fields and returns `{ "item": <PharmacyItem> }`.
+- `PATCH /api/pharmacy/items/:id/deactivate` soft-deactivates the item and returns `{ "item": <PharmacyItem> }`.
+
+Stock level is derived by clients from `quantity` and `alertThreshold`: zero is `OUT_OF_STOCK`; otherwise quantity less than or equal to threshold is `LOW_STOCK`; all higher quantities are `IN_STOCK`. Invalid inputs return `400 VALIDATION_ERROR`, unauthorized/forbidden access returns `401 UNAUTHENTICATED`/`403 FORBIDDEN`, and unknown ids return `404 NOT_FOUND`. Lots, expiry dates, suppliers, purchases, and stock movement history are outside MED-24.
 
 Operating rooms are distinct from `Unit` records of kind `OR` and from beds. All routes require a bearer token. All four roles may read; `ADMIN`, `ADMIN_STAFF`, and `MEDICAL` may manage rooms and interventions.
 
