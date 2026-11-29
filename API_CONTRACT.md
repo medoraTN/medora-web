@@ -36,6 +36,8 @@
 | `POST /api/units`, `POST /api/beds` | `ADMIN`, `ADMIN_STAFF` |
 | `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history` | All four roles |
 | `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `POST /api/icu/stays`, `PATCH /api/icu/stays/:id/condition`, `PATCH /api/icu/stays/:id/notes`, `POST /api/icu/stays/:id/discharge` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `GET /api/icu/stays`, `GET /api/icu/stays/:id/history` | All four roles |
 | All `/api/users` endpoints | `ADMIN` only |
 
 > Every protected request checks the user’s current active state and role from the backend. Deactivation or a role change therefore takes effect immediately for existing JWTs as well.
@@ -693,6 +695,125 @@ Requires any authenticated role. Returns assignment/transfer/release history inv
 
 ---
 
+## ICU Stays
+
+### ICU Stay Object
+```json
+{
+  "id": "stay-id",
+  "patientId": "patient-id",
+  "bedId": "bed-id",
+  "condition": "WATCH",
+  "internalNotes": "Surveillance",
+  "admittedAt": "2030-01-01T10:00:00.000Z",
+  "dischargedAt": null,
+  "admittedById": "user-id",
+  "dischargedById": null,
+  "createdAt": "2030-01-01T10:00:00.000Z",
+  "updatedAt": "2030-01-01T10:00:00.000Z"
+}
+```
+
+- `condition`: `STABLE`, `WATCH`, `CRITICAL`.
+- Admission requires an ICU-unit bed and assigns/transfers the patient onto that bed.
+- Discharge closes the stay and releases the bed when it still holds that patient.
+
+### ICU Stay History Object
+```json
+{
+  "id": "history-id",
+  "stayId": "stay-id",
+  "event": "ADMITTED",
+  "previousCondition": null,
+  "condition": "WATCH",
+  "notes": "Surveillance",
+  "actorUserId": "user-id",
+  "createdAt": "2030-01-01T10:00:00.000Z"
+}
+```
+
+- `event`: `ADMITTED`, `DISCHARGED`, `CONDITION_CHANGED`, `NOTES_UPDATED`.
+
+### `POST /api/icu/stays`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+**Request:**
+```json
+{
+  "patientId": "patient-id",
+  "bedId": "bed-id",
+  "condition": "WATCH",
+  "internalNotes": "Surveillance"
+}
+```
+
+- `condition` defaults to `STABLE` when omitted.
+
+**Success (`201 Created`):**
+```json
+{
+  "stay": { "...": "icu stay object" }
+}
+```
+
+- Non-ICU bed returns `409 BED_NOT_ICU`.
+- Patient already in ICU returns `409 PATIENT_ALREADY_IN_ICU`.
+
+### `GET /api/icu/stays`
+Requires any authenticated role.
+
+**Query:**
+- `activeOnly` (optional): `true` or `false`
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "icu stay object" }]
+}
+```
+
+### `PATCH /api/icu/stays/:id/condition`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+**Request:**
+```json
+{
+  "condition": "CRITICAL"
+}
+```
+
+### `PATCH /api/icu/stays/:id/notes`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+**Request:**
+```json
+{
+  "internalNotes": "Commentaire interne"
+}
+```
+
+### `POST /api/icu/stays/:id/discharge`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+**Success (`200 OK`):**
+```json
+{
+  "stay": { "...": "discharged icu stay object" }
+}
+```
+
+### `GET /api/icu/stays/:id/history`
+Requires any authenticated role.
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "icu stay history object" }]
+}
+```
+
+---
+
 ## Error Format
 
 All API errors use the following envelope:
@@ -723,6 +844,7 @@ All API errors use the following envelope:
 | `409` | `CONFLICT` | Duplicate patient dossier/phone, user email, or bed code in unit |
 | `409` | `INVALID_STATUS_TRANSITION`, `INVALID_RESERVATION_TRANSITION`, `INVALID_BED_STATUS_TRANSITION` | Disallowed status change |
 | `409` | `BED_NOT_AVAILABLE`, `BED_NOT_OCCUPIED`, `PATIENT_ALREADY_ASSIGNED` | Bed assignment/transfer/release conflict |
+| `409` | `BED_NOT_ICU`, `PATIENT_ALREADY_IN_ICU`, `ICU_BED_OCCUPIED`, `ICU_STAY_ALREADY_DISCHARGED` | ICU admission/discharge conflict |
 | `409` | `SELF_MODIFICATION_FORBIDDEN`, `LAST_ADMIN_REQUIRED` | Admin safeguard triggered |
 | `413` | `PAYLOAD_TOO_LARGE` | Request body exceeds 10 KB |
 | `500` | `INTERNAL_ERROR` | Unexpected server error |
