@@ -3,10 +3,15 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 import { PharmacyItem, PharmacyItemCategory, PharmacyItemPayload, PharmacyItemUpdate } from '../models/pharmacy-item';
+import { PharmacyMovementReason, PharmacyMovementType, PharmacyStockMovement } from '../models/pharmacy-stock-movement';
 
 export interface PharmacyItemQuery { search?: string; category?: PharmacyItemCategory; active?: boolean; }
 export interface PharmacyItemListResponse { items: PharmacyItem[]; }
 export interface PharmacyItemResponse { item: PharmacyItem; }
+export interface PharmacyMovementQuery { itemId?: string; type?: PharmacyMovementType; dateFrom?: string; dateTo?: string; }
+export interface PharmacyMovementPayload { itemId: string; type: PharmacyMovementType; quantity: number; occurredAt: string; reason?: PharmacyMovementReason; comment?: string; }
+export interface PharmacyMovementListResponse { items: (PharmacyStockMovement & { itemName?: string })[]; }
+export interface PharmacyMovementResponse { movement: PharmacyStockMovement; }
 
 @Injectable({ providedIn: 'root' })
 export class PharmacyApi {
@@ -34,5 +39,22 @@ export class PharmacyApi {
 
   deactivate(id: string): Observable<PharmacyItemResponse> {
     return this.http.patch<PharmacyItemResponse>(`${API_BASE_URL}/pharmacy/items/${encodeURIComponent(id)}/deactivate`, {});
+  }
+
+  recordMovement(payload: PharmacyMovementPayload): Observable<PharmacyMovementResponse> {
+    return this.http.post<PharmacyMovementResponse>(`${API_BASE_URL}/pharmacy/items/movements`, payload);
+  }
+
+  listMovements(query: PharmacyMovementQuery = {}): Observable<PharmacyMovementListResponse> {
+    let params = new HttpParams();
+    if (query.itemId) params = params.set('itemId', query.itemId);
+    if (query.type) params = params.set('type', query.type);
+    if (query.dateFrom) params = params.set('dateFrom', query.dateFrom);
+    if (query.dateTo) params = params.set('dateTo', query.dateTo);
+    return this.http.get<PharmacyMovementListResponse>(`${API_BASE_URL}/pharmacy/items/movements`, { params });
+  }
+
+  listItemMovements(itemId: string): Observable<PharmacyMovementListResponse> {
+    return this.http.get<PharmacyMovementListResponse>(`${API_BASE_URL}/pharmacy/items/${encodeURIComponent(itemId)}/movements`);
   }
 }

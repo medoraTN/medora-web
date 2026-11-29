@@ -9,10 +9,10 @@ import { PharmacyCatalog } from './pharmacy-catalog';
 describe('PharmacyCatalog', () => {
   let fixture: ComponentFixture<PharmacyCatalog>;
   let component: PharmacyCatalog;
-  let api: { list: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; deactivate: ReturnType<typeof vi.fn> };
+  let api: { list: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; deactivate: ReturnType<typeof vi.fn>; recordMovement: ReturnType<typeof vi.fn>; listMovements: ReturnType<typeof vi.fn>; listItemMovements: ReturnType<typeof vi.fn> };
   const item = { id: 'item-1', name: 'Gaze', category: 'CONSUMABLE' as const, unit: 'pack', quantity: 0, alertThreshold: 3, isActive: true, createdAt: '', updatedAt: '' };
   beforeEach(async () => {
-    api = { list: vi.fn().mockReturnValue(of({ items: [item] })), get: vi.fn(), create: vi.fn().mockReturnValue(of({ item })), update: vi.fn().mockReturnValue(of({ item })), deactivate: vi.fn().mockReturnValue(of({ item: { ...item, isActive: false } })) };
+    api = { list: vi.fn().mockReturnValue(of({ items: [item] })), get: vi.fn(), create: vi.fn().mockReturnValue(of({ item })), update: vi.fn().mockReturnValue(of({ item })), deactivate: vi.fn().mockReturnValue(of({ item: { ...item, isActive: false } })), recordMovement: vi.fn().mockReturnValue(of({ movement: {} })), listMovements: vi.fn().mockReturnValue(of({ items: [] })), listItemMovements: vi.fn().mockReturnValue(of({ items: [] })) };
     await TestBed.configureTestingModule({ imports: [PharmacyCatalog], providers: [provideRouter([]), { provide: PharmacyApi, useValue: api }, { provide: Auth, useValue: { user: () => ({ role: 'ADMIN_STAFF' }) } }] }).compileComponents();
     fixture = TestBed.createComponent(PharmacyCatalog); component = fixture.componentInstance; fixture.detectChanges();
   });
@@ -33,5 +33,14 @@ describe('PharmacyCatalog', () => {
     component.deactivate(item);
     expect(api['deactivate']).toHaveBeenCalledWith(item.id);
     expect(component.success()).toBe('Article désactivé.');
+  });
+  it('records a stock movement and opens item history on the same page', () => {
+    component.openMovement(item, 'OUT');
+    component.movementQuantity = 2;
+    component.movementReason = 'LOSS';
+    component.recordMovement();
+    expect(api['recordMovement']).toHaveBeenCalledWith(expect.objectContaining({ itemId: item.id, type: 'OUT', quantity: 2, reason: 'LOSS' }));
+    component.openHistory(item);
+    expect(api['listItemMovements']).toHaveBeenCalledWith(item.id);
   });
 });

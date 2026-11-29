@@ -26,7 +26,7 @@ export interface PharmacyItem {
   updatedAt: string;
 }
 
-export type PharmacyItemPayload = Pick<PharmacyItem, 'name' | 'category' | 'unit' | 'quantity' | 'alertThreshold'>;
+export type PharmacyItemPayload = Pick<PharmacyItem, 'name' | 'category' | 'unit' | 'alertThreshold'> & { quantity?: number };
 export type PharmacyItemUpdate = Partial<PharmacyItemPayload>;
 
 export function pharmacyStockLevel(item: Pick<PharmacyItem, 'quantity' | 'alertThreshold'>): PharmacyStockLevel {
