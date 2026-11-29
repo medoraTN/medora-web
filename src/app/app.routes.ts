@@ -73,6 +73,12 @@ export const routes: Routes = [
       import('./features/icu/pages/icu-board/icu-board').then((m) => m.IcuBoard),
   },
   {
+    path: 'pharmacy',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/pharmacy/pages/pharmacy-catalog/pharmacy-catalog').then((m) => m.PharmacyCatalog),
+  },
+  {
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () =>
