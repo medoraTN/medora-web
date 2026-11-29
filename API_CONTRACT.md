@@ -943,6 +943,16 @@ All routes require a bearer token. `ADMIN`, `MEDICAL`, `ADMIN_STAFF`, and `SUPER
 - `PATCH /api/pharmacy/items/:id` accepts a non-empty subset of the creation fields and returns `{ "item": <PharmacyItem> }`.
 - `PATCH /api/pharmacy/items/:id/deactivate` soft-deactivates the item and returns `{ "item": <PharmacyItem> }`.
 
+## Pharmacy Stock Movements (MED-25)
+
+All four roles may view movement history; `ADMIN` and `ADMIN_STAFF` may record movements. Stock changes are atomic with their immutable history record. `IN`/`OUT` movements require a positive integer quantity and an ISO 8601 `occurredAt` date with timezone; optional `comment` is limited to 1000 characters. `OUT` requires a `reason` from `USAGE`, `DISPENSING`, `LOSS`, `RETURN`, `CORRECTION`; `IN` does not accept a reason.
+
+- `POST /api/pharmacy/items/movements` records `{ itemId, type, quantity, occurredAt, reason?, comment? }`; returns `201 { "movement": <PharmacyStockMovement> }` and adjusts the catalogue quantity.
+- `GET /api/pharmacy/items/movements` returns `{ "items": [...] }`, newest first; filters: `itemId`, `type`, `dateFrom`, `dateTo` (ISO timestamps with timezone).
+- `GET /api/pharmacy/items/:id/movements` returns the item’s history, newest first.
+
+Insufficient stock returns `409 INSUFFICIENT_STOCK`; inactive/missing items or missing actor return `404 NOT_FOUND`. Quantity changes must use this endpoint, not catalogue item `PATCH`.
+
 Stock level is derived by clients from `quantity` and `alertThreshold`: zero is `OUT_OF_STOCK`; otherwise quantity less than or equal to threshold is `LOW_STOCK`; all higher quantities are `IN_STOCK`. Invalid inputs return `400 VALIDATION_ERROR`, unauthorized/forbidden access returns `401 UNAUTHENTICATED`/`403 FORBIDDEN`, and unknown ids return `404 NOT_FOUND`. Lots, expiry dates, suppliers, purchases, and stock movement history are outside MED-24.
 
 Operating rooms are distinct from `Unit` records of kind `OR` and from beds. All routes require a bearer token. All four roles may read; `ADMIN`, `ADMIN_STAFF`, and `MEDICAL` may manage rooms and interventions.

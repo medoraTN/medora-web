@@ -36,5 +36,15 @@ describe('PharmacyApi', () => {
     const deactivate = http.expectOne(`${API_BASE_URL}/pharmacy/items/item-1/deactivate`);
     expect(deactivate.request.method).toBe('PATCH');
     deactivate.flush({ item: { ...item, isActive: false } });
+    service.recordMovement({ itemId: 'item-1', type: 'OUT', quantity: 1, reason: 'USAGE', occurredAt: '2026-11-20T10:00:00.000Z' }).subscribe();
+    const movement = http.expectOne(`${API_BASE_URL}/pharmacy/items/movements`);
+    expect(movement.request.method).toBe('POST');
+    movement.flush({ movement: { id: 'move-1' } });
+    service.listMovements({ type: 'OUT', dateFrom: '2026-11-20T00:00:00.000Z' }).subscribe();
+    const history = http.expectOne(`${API_BASE_URL}/pharmacy/items/movements?type=OUT&dateFrom=2026-11-20T00:00:00.000Z`);
+    expect(history.request.method).toBe('GET');
+    history.flush({ items: [] });
+    service.listItemMovements('item-1').subscribe();
+    http.expectOne(`${API_BASE_URL}/pharmacy/items/item-1/movements`).flush({ items: [] });
   });
 });
