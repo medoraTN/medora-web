@@ -35,7 +35,7 @@
 | `GET /api/patients/:patientId/medical-record`                                                                                                                    | `ADMIN`, `MEDICAL`, `SUPERVISOR`  |
 | `PATCH /api/patients/:patientId/medical-record`, `POST /api/patients/:patientId/medical-record/notes`                                                            | `ADMIN`, `MEDICAL`                |
 | `POST /api/reservations`, `PATCH /api/reservations/:id`, `POST /api/reservations/:id/reschedule`, `DELETE /api/reservations/:id`                                | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
-| `GET /api/reservations`, `GET /api/reservations/slots`, `GET /api/reservations/:id/history`                                                                      | All four roles                    |
+| `GET /api/reservations`, `GET /api/reservations/reminders`, `GET /api/reservations/slots`, `GET /api/reservations/:id/history`                                  | All four roles                    |
 | `POST /api/units`, `POST /api/beds`                                                                                                                              | `ADMIN`, `ADMIN_STAFF`            |
 | `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history`                                                                                                   | All four roles                    |
 | `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status`                                           | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
@@ -378,7 +378,7 @@ Requires `ADMIN` or `MEDICAL`.
 
 ## Reservations
 
-MED-30 advanced reservations: typed services, simple créneaux, overlap prevention, reschedule, cancel reason, and history. Keep scheduling simple (no full planner).
+MED-30 advanced reservations: typed services, simple créneaux, overlap prevention, reschedule, cancel reason, and history. Keep scheduling simple (no full planner). MED-31 adds `GET /api/reservations/reminders` and the `/reservations/reminders` page for upcoming créneaux (today + 7 days), excluding cancelled.
 
 ### Reservation Object
 
@@ -427,6 +427,20 @@ Requires any authenticated role.
 - `date=YYYY-MM-DD` (UTC day)
 - `dateFrom` / `dateTo` (inclusive UTC dates for week views)
 - `status`, `serviceType`, `patientId`, `roomId`
+
+---
+
+### `GET /api/reservations/reminders`
+
+Requires any authenticated role. Returns upcoming reservations for **today and the next 7 UTC days** by default (inclusive). Cancelled reservations are never included.
+
+**Optional Query Filters:**
+
+- `date=YYYY-MM-DD` — narrow to a single UTC day
+- `serviceType`
+- `status` — one of `PENDING`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `POSTPONED` (`CANCELLED` is rejected with `400 VALIDATION_ERROR`)
+
+Postponed items keep `previousScheduledAt` (ancienne date) and `scheduledAt` (nouvelle date).
 
 ---
 

@@ -57,6 +57,15 @@ describe('ReservationApi', () => {
     expect(result).toEqual([reservation]);
   });
 
+  it('lists upcoming reservation reminders', () => {
+    service.listReminders({ serviceType: 'CONSULTATION', status: 'PENDING' }).subscribe();
+    const request = http.expectOne(
+      `${API_BASE_URL}/reservations/reminders?status=PENDING&serviceType=CONSULTATION`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({ items: [reservation] });
+  });
+
   it('lists available slots', () => {
     service
       .listSlots({ date: '2030-06-01', serviceType: 'CONSULTATION', durationMinutes: 30 })

@@ -32,6 +32,11 @@
   border-radius: 11px;
   background: #5ac5c8;
 }
+.form-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
 .back-link {
   color: #087277;
   font-size: 13px;

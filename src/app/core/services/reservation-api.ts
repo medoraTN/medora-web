@@ -7,6 +7,7 @@ import {
   ReservationHistoryResponse,
   ReservationListResponse,
   ReservationQuery,
+  ReservationReminderQuery,
   ReservationResponse,
   ReservationSlotQuery,
   ReservationSlotsResponse,
@@ -28,6 +29,16 @@ export class ReservationApi {
     if (query.patientId) params = params.set('patientId', query.patientId);
     if (query.roomId) params = params.set('roomId', query.roomId);
     return this.http.get<ReservationListResponse>(`${API_BASE_URL}/reservations`, { params });
+  }
+
+  listReminders(query: ReservationReminderQuery = {}): Observable<ReservationListResponse> {
+    let params = new HttpParams();
+    if (query.date) params = params.set('date', query.date);
+    if (query.status) params = params.set('status', query.status);
+    if (query.serviceType) params = params.set('serviceType', query.serviceType);
+    return this.http.get<ReservationListResponse>(`${API_BASE_URL}/reservations/reminders`, {
+      params,
+    });
   }
 
   listSlots(query: ReservationSlotQuery): Observable<ReservationSlotsResponse> {

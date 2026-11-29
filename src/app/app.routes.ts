@@ -38,6 +38,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'reservations/reminders',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/reservations/pages/reservation-reminders/reservation-reminders').then(
+        (m) => m.ReservationReminders,
+      ),
+  },
+  {
     path: 'reservations/new',
     canActivate: [authGuard],
     loadComponent: () =>

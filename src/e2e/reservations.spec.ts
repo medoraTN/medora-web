@@ -112,6 +112,12 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (path === '/reservations/reminders' && request.method() === 'GET') {
+      await respond({
+        items: reservations.filter((item) => item.status !== 'CANCELLED'),
+      });
+      return;
+    }
     if (path === '/reservations' && request.method() === 'GET') {
       await respond({ items: reservations });
       return;
@@ -220,6 +226,13 @@ test('creates a reservation with a selected available slot', async ({ page }) =>
     durationMinutes: 30,
   });
   await expect(page).toHaveURL('/reservations');
+});
+
+test('shows upcoming reminders and highlights today when applicable', async ({ page }) => {
+  await page.goto('/reservations/reminders');
+  await expect(page.getByRole('heading', { name: 'Rappels de réservation' })).toBeVisible();
+  await expect(page.getByText('Imagerie')).toBeVisible();
+  await expect(page.getByText('Alex Patient')).toBeVisible();
 });
 
 test('shows history and cancels with an optional reason', async ({ page }) => {
