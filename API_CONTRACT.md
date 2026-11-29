@@ -955,6 +955,16 @@ Insufficient stock returns `409 INSUFFICIENT_STOCK`; inactive/missing items or m
 
 Stock level is derived by clients from `quantity` and `alertThreshold`: zero is `OUT_OF_STOCK`; otherwise quantity less than or equal to threshold is `LOW_STOCK`; all higher quantities are `IN_STOCK`. Invalid inputs return `400 VALIDATION_ERROR`, unauthorized/forbidden access returns `401 UNAUTHENTICATED`/`403 FORBIDDEN`, and unknown ids return `404 NOT_FOUND`. Lots, expiry dates, suppliers, purchases, and stock movement history are outside MED-24.
 
+## Pharmacy Stock Alerts (MED-26)
+
+All four roles may read stock alerts. Stock level remains derived and is not persisted. There are no email or SMS notifications in this scope.
+
+- `GET /api/pharmacy/items/alerts` returns `{ "items": [...] }` for active items only.
+- Default (no `stockStatus`): items in `LOW_STOCK` or `OUT_OF_STOCK`.
+- Optional query parameters: `category` (`MEDICATION` | `CONSUMABLE` | `EQUIPMENT`), `stockStatus` (`IN_STOCK` | `LOW_STOCK` | `OUT_OF_STOCK`).
+- Sort order: `OUT_OF_STOCK`, then `LOW_STOCK`, then `IN_STOCK`, then name ascending.
+- Invalid query values return `400 VALIDATION_ERROR`.
+
 Operating rooms are distinct from `Unit` records of kind `OR` and from beds. All routes require a bearer token. All four roles may read; `ADMIN`, `ADMIN_STAFF`, and `MEDICAL` may manage rooms and interventions.
 
 ### Operating Rooms

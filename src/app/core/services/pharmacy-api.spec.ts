@@ -47,4 +47,13 @@ describe('PharmacyApi', () => {
     service.listItemMovements('item-1').subscribe();
     http.expectOne(`${API_BASE_URL}/pharmacy/items/item-1/movements`).flush({ items: [] });
   });
+
+  it('lists stock alerts with category and stockStatus filters', () => {
+    service.listAlerts({ category: 'CONSUMABLE', stockStatus: 'OUT_OF_STOCK' }).subscribe();
+    const alerts = http.expectOne(
+      `${API_BASE_URL}/pharmacy/items/alerts?category=CONSUMABLE&stockStatus=OUT_OF_STOCK`,
+    );
+    expect(alerts.request.method).toBe('GET');
+    alerts.flush({ items: [] });
+  });
 });
