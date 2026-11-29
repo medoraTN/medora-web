@@ -1,185 +1,134 @@
-# MedoraWeb
+# Medora Web
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Angular 22 standalone frontend for the Medora hospital emergency platform. Talks to **medora-api** over HTTP + JWT. UI follows MVVM: templates (View), components + signals (ViewModel), API services / models (Model).
 
-## Development server
+## Prerequisites
 
-To start a local development server, run:
+- Node.js + npm
+- **medora-api** running locally on `http://localhost:3000` (see that repo’s README)
+- Demo users available after `npm run db:seed:demo` in the API (e.g. `admin@medora.test` / `password-123`)
 
-```bash
-ng serve
-```
+API base URL is set in `src/app/core/config/api.config.ts` (`http://localhost:3000/api`).
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Quick start
 
 ```bash
-ng generate component component-name
+npm install
+npm start
+# or: ng serve
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Open `http://localhost:4200/`. The app reloads on source changes.
 
 ```bash
-ng generate --help
+npm run build    # production build → dist/
+npm test         # unit tests (Vitest via Angular)
+npm run e2e      # Playwright e2e (API must be up)
+npm run e2e:ui   # Playwright UI mode
 ```
 
-## Building
+## Features and routes
 
-To build the project run:
+Authenticated pages use a shared **AppShell** (fixed header + footer + main content). Login is outside the shell.
 
-```bash
-ng build
+| Route | Feature |
+| :--- | :--- |
+| `/login` | Authentication |
+| `/patients` | Patient list + create (“Nouveau patient”) |
+| `/patients/:id` | Patient detail, status, medical record |
+| `/dashboard` | Operational overview |
+| `/reservations` | Reservation list |
+| `/reservations/new`, `/reservations/:id/edit` | Create / edit |
+| `/reservations/reminders` | Upcoming reminders |
+| `/beds` | Units and bed occupancy (assign / transfer / release) |
+| `/interventions` | Operating rooms and surgical board |
+| `/icu` | ICU stays board |
+| `/pharmacy` | Pharmacy catalog |
+| `/pharmacy/alerts` | Low / out-of-stock alerts |
+| `/exams`, `/exams/new`, `/exams/:id`, `/exams/:id/edit` | Exam requests |
+| `/exams/results` | Results list / follow-up |
+| `/users` | User admin (`ADMIN` only, `adminGuard`) |
+
+Default authenticated landing: `/patients`.
+
+## Architecture (MVVM)
+
+```text
+View (HTML)
+  → ViewModel (standalone component + signals)
+    → Model (core services: *ApiService, Auth)
+      → HttpClient + auth interceptor
+        → medora-api /api/*
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-
-## Architecture frontend — Angular MVVM
-
-Le frontend Angular applique le modèle **MVVM** :
-- **View** : le template HTML
-- **ViewModel** : le composant Angular avec son état et sa logique de présentation
-- **Model** : les services, clients API, DTO et état applicatif
+| Concern | Frontend | Backend |
+| :--- | :--- | :--- |
+| Business rules | No complex domain logic | Domain + use cases |
+| Validation | Form UX | Server Zod (source of truth) |
+| Auth | Token storage, interceptor, guards | JWT, scrypt, RBAC |
+| Data | Never talks to DB | Prisma / PostgreSQL |
+| State | Signals + services | Database |
 
 ```text
 medora-web/
-├── src/
-│   ├── app/
-│   │   ├── core/                          # Modèle, infrastructure et services transverses
-│   │   │   ├── models/
-│   │   │   │   ├── patient.ts
-│   │   │   │   ├── reservation.ts
-│   │   │   │   └── user.ts
-│   │   │   ├── services/
-│   │   │   │   ├── patient-api.ts
-│   │   │   │   ├── reservation-api.ts
-│   │   │   │   ├── auth.ts
-│   │   │   │   └── dashboard.ts
-│   │   │   ├── interceptors/
-│   │   │   │   ├── auth-interceptor.ts
-│   │   │   │   └── error-interceptor.ts
-│   │   │   ├── guards/
-│   │   │   │   ├── auth-guard.ts
-│   │   │   │   └── role-guard.ts
-│   │   │   └── config/
-│   │   │       └── api.config.ts
-│   │   │
-│   │   ├── features/                      # Modules fonctionnels
-│   │   │   ├── patients/
-│   │   │   │   ├── pages/
-│   │   │   │   │   ├── patient-list/
-│   │   │   │   │   │   ├── patient-list.ts       # ViewModel
-│   │   │   │   │   │   ├── patient-list.html     # View
-│   │   │   │   │   │   └── patient-list.scss
-│   │   │   │   │   └── patient-detail/
-│   │   │   │   ├── components/
-│   │   │   │   │   ├── patient-card/
-│   │   │   │   │   └── status-badge/
-│   │   │   │   └── patients.ts
-│   │   │   │
-│   │   │   ├── reservations/
-│   │   │   │   ├── pages/
-│   │   │   │   │   ├── reservation-list/
-│   │   │   │   │   └── reservation-form/
-│   │   │   │   ├── components/
-│   │   │   │   └── reservations.ts
-│   │   │   │
-│   │   │   ├── dashboard/
-│   │   │   │   ├── pages/
-│   │   │   │   │   └── dashboard/
-│   │   │   │   └── dashboard.ts
-│   │   │   │
-│   │   │   └── auth/
-│   │   │       ├── pages/
-│   │   │       │   └── login/
-│   │   │       └── auth.ts
-│   │   │
-│   │   ├── shared/                        # Composants et utilitaires réutilisables
-│   │   │   ├── components/
-│   │   │   │   ├── search-bar/
-│   │   │   │   ├── confirm-dialog/
-│   │   │   │   └── empty-state/
-│   │   │   ├── pipes/
-│   │   │   └── validators/
-│   │   │
-│   │   ├── app.ts
-│   │   ├── app.ts
-│   │   └── app.config.ts
-│   │
-│   ├── environments/
-│   │   ├── environment.ts
-│   │   └── environment.development.ts
-│   │
-│   ├── index.html
-│   ├── main.ts
-│   └── styles.scss
-│
-├── e2e/                                   # Tests end-to-end
-│   ├── auth.spec.ts
-│   ├── patients.spec.ts
-│   └── reservations.spec.ts
-│
+├── src/app/
+│   ├── core/
+│   │   ├── config/           # API_BASE_URL
+│   │   ├── guards/           # authGuard, adminGuard
+│   │   ├── interceptors/     # Bearer token, errors
+│   │   ├── models/           # Patient, Reservation, Exam, Bed, …
+│   │   └── services/         # *-api.ts, auth, dashboard
+│   ├── features/
+│   │   ├── auth/pages/login/
+│   │   ├── patients/
+│   │   ├── reservations/
+│   │   ├── beds/
+│   │   ├── interventions/
+│   │   ├── icu/
+│   │   ├── pharmacy/
+│   │   ├── exams/
+│   │   ├── users/
+│   │   └── dashboard/
+│   ├── shared/
+│   │   ├── layout/           # AppShell, AppHeader, AppFooter
+│   │   └── components/       # search-bar, confirm-dialog, empty-state
+│   ├── app.config.ts
+│   ├── app.routes.ts
+│   └── app.ts
+├── src/e2e/                  # Playwright specs
+├── API_CONTRACT.md           # Shared HTTP contract with the API
 ├── angular.json
-├── package.json
-├── playwright.config.ts
-└── tsconfig.json
+└── package.json
 ```
-## Répartition des responsabilités
 
-| Sujet | Backend | Frontend |
+### Shell and UX
+
+- One fixed header (brand + nav + logout) and footer for all authenticated screens
+- Feature pages focus on content only (no duplicated page chrome)
+- Role-aware nav; users admin is ADMIN-only
+
+## Auth flow
+
+1. `POST /api/auth/login` via `Auth` service
+2. Token stored client-side; interceptor attaches `Authorization: Bearer …`
+3. `authGuard` protects the shell; `adminGuard` protects `/users`
+4. Inactive accounts / bad tokens → API `401`; user is sent back to login
+
+Roles: `ADMIN`, `MEDICAL`, `ADMIN_STAFF`, `SUPERVISOR` (same as API).
+
+## API contract
+
+See [`API_CONTRACT.md`](./API_CONTRACT.md) for endpoints, roles, payloads, and error shapes. Keep UI models aligned with that document when the API changes.
+
+## Tests
+
+| Type | Tool | Command |
 | :--- | :--- | :--- |
-| **Règles métier** | Domain + Application | Aucune règle métier complexe |
-| **Validation** | Validation serveur obligatoire | Validation UX dans les formulaires |
-| **Authentification** | JWT, hachage, rôles | Stockage du token, interceptor, guards |
-| **Accès base de données** | Infrastructure / Prisma | Jamais directement |
-| **État applicatif** | Base de données | Signals et services Angular |
-| **Tests** | Jest, Supertest, Playwright API | Jasmine/Karma ou Vitest, Playwright UI |
-| **Déploiement** | API Node + base de données | Build Angular servi par Nginx, CDN ou backend |
+| Unit | Vitest (`ng test`) | `npm test` |
+| E2E | Playwright | `npm run e2e` |
 
-## Communication Front end Backend 
+E2E specs under `src/e2e/` assume the API at `http://localhost:3000/api` and seeded credentials where needed.
 
-```Communication Front-end
-Backend
+## Related repo
 
-View (HTML)
-↓ événement
-ViewModel (Component + Signals)
-↓ appel
-Model (PatientApiService)
-↓ HttpClient
-HTTP /api/patients
-↓
-Presentation (Controller / Route)
-↓
-Application (Use Case)
-↓
-Domain (Entity + IRepository)
-↓
-Infrastructure (Prisma Repository)
-↓
-PostgreSQL```
-
+Backend: **medora-api** — migrations, seeds (`db:seed:demo`), and domain rules including patient care sync across beds, exams, ICU, and discharge.
