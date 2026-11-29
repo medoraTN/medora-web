@@ -1,0 +1,100 @@
+<main class="pharmacy-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, patients">
+      <span class="brand-mark">M</span><span>medora</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a>
+      <a routerLink="/reservations">Réservations</a>
+      <a routerLink="/beds">Lits</a>
+      <a routerLink="/interventions">Bloc</a>
+      <a routerLink="/icu">ICU</a>
+      <a routerLink="/pharmacy">Pharmacie</a>
+      <a class="active" routerLink="/pharmacy/alerts" aria-current="page">Alertes</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">GESTION DES STOCKS</p>
+        <h1 id="page-title">Alertes de stock</h1>
+        <p class="subtitle">Articles en rupture ou sous le seuil d’alerte, triés par priorité.</p>
+      </div>
+      <a class="secondary link-button" routerLink="/pharmacy">Catalogue</a>
+    </div>
+
+    @if (error()) {
+      <p class="notice error" role="alert">{{ error() }}</p>
+    }
+
+    <form class="filters" (ngSubmit)="load()">
+      <label>
+        Catégorie
+        <select name="category" [(ngModel)]="selectedCategory">
+          <option value="">Toutes</option>
+          @for (category of categories; track category) {
+            <option [value]="category">{{ categoryLabels[category] }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Statut de stock
+        <select name="stockStatus" [(ngModel)]="selectedStockStatus">
+          <option value="">Alertes (rupture + stock bas)</option>
+          @for (status of stockStatuses; track status) {
+            <option [value]="status">{{ stockLabels[status] }}</option>
+          }
+        </select>
+      </label>
+      <button class="secondary" type="submit">Filtrer</button>
+    </form>
+
+    <section class="catalog" aria-label="Alertes de stock pharmacie">
+      @if (loading()) {
+        <p role="status">Chargement des alertes…</p>
+      } @else if (items().length === 0) {
+        <p class="empty">Aucune alerte de stock.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Catégorie</th>
+                <th>Quantité</th>
+                <th>Seuil d’alerte</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item.id) {
+                <tr>
+                  <td>
+                    <strong>{{ item.name }}</strong>
+                    <small>{{ item.unit }}</small>
+                  </td>
+                  <td>{{ categoryLabels[item.category] }}</td>
+                  <td>{{ item.quantity }} {{ item.unit }}</td>
+                  <td>{{ item.alertThreshold }} {{ item.unit }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.low]="stockLevel(item) === 'LOW_STOCK'"
+                      [class.out]="stockLevel(item) === 'OUT_OF_STOCK'"
+                    >
+                      {{ stockLabels[stockLevel(item)] }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</main>

@@ -2,10 +2,17 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
-import { PharmacyItem, PharmacyItemCategory, PharmacyItemPayload, PharmacyItemUpdate } from '../models/pharmacy-item';
+import {
+  PharmacyItem,
+  PharmacyItemCategory,
+  PharmacyItemPayload,
+  PharmacyItemUpdate,
+  PharmacyStockLevel,
+} from '../models/pharmacy-item';
 import { PharmacyMovementReason, PharmacyMovementType, PharmacyStockMovement } from '../models/pharmacy-stock-movement';
 
 export interface PharmacyItemQuery { search?: string; category?: PharmacyItemCategory; active?: boolean; }
+export interface PharmacyAlertQuery { category?: PharmacyItemCategory; stockStatus?: PharmacyStockLevel; }
 export interface PharmacyItemListResponse { items: PharmacyItem[]; }
 export interface PharmacyItemResponse { item: PharmacyItem; }
 export interface PharmacyMovementQuery { itemId?: string; type?: PharmacyMovementType; dateFrom?: string; dateTo?: string; }
@@ -23,6 +30,13 @@ export class PharmacyApi {
     if (query.category) params = params.set('category', query.category);
     if (query.active !== undefined) params = params.set('active', String(query.active));
     return this.http.get<PharmacyItemListResponse>(`${API_BASE_URL}/pharmacy/items`, { params });
+  }
+
+  listAlerts(query: PharmacyAlertQuery = {}): Observable<PharmacyItemListResponse> {
+    let params = new HttpParams();
+    if (query.category) params = params.set('category', query.category);
+    if (query.stockStatus) params = params.set('stockStatus', query.stockStatus);
+    return this.http.get<PharmacyItemListResponse>(`${API_BASE_URL}/pharmacy/items/alerts`, { params });
   }
 
   get(id: string): Observable<PharmacyItemResponse> {
