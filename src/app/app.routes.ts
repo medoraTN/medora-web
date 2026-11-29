@@ -67,6 +67,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'icu',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/icu/pages/icu-board/icu-board').then((m) => m.IcuBoard),
+  },
+  {
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () =>
