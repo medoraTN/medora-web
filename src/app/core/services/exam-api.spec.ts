@@ -70,6 +70,28 @@ describe('ExamApi', () => {
     request.flush({ examRequest: exam });
   });
 
+  it('loads an exam detail and adds a comment', () => {
+    service.getById('exam/1').subscribe();
+    const detail = http.expectOne(`${API_BASE_URL}/exams/exam%2F1`);
+    expect(detail.request.method).toBe('GET');
+    detail.flush({ examRequest: { ...exam, comments: [] } });
+
+    service.addComment('exam/1', { content: 'À revoir' }).subscribe();
+    const comment = http.expectOne(`${API_BASE_URL}/exams/exam%2F1/comments`);
+    expect(comment.request.method).toBe('POST');
+    expect(comment.request.body).toEqual({ content: 'À revoir' });
+    comment.flush({
+      comment: {
+        id: 'comment-1',
+        examRequestId: 'exam/1',
+        content: 'À revoir',
+        authorId: 'user-1',
+        author: { id: 'user-1', firstName: 'Sam', lastName: 'Staff' },
+        createdAt: '2030-01-15T12:00:00.000Z',
+      },
+    });
+  });
+
   it('marks a result and cancels by encoded ID', () => {
     service.markResult('exam/1', { resultNote: 'OK' }).subscribe();
     const mark = http.expectOne(`${API_BASE_URL}/exams/exam%2F1/result`);

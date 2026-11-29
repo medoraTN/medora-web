@@ -106,3 +106,34 @@ export interface MarkExamResultPayload {
   resultNote?: string | null;
   resultLink?: string | null;
 }
+
+export interface ExamResultCommentAuthor {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface ExamResultComment {
+  id: string;
+  examRequestId: string;
+  content: string;
+  authorId: string;
+  author: ExamResultCommentAuthor;
+  createdAt: string;
+}
+
+export interface ExamRequestDetail extends ExamRequest {
+  comments: ExamResultComment[];
+}
+
+export interface ExamRequestDetailResponse {
+  examRequest: ExamRequestDetail;
+}
+
+export interface AddExamResultCommentPayload {
+  content: string;
+}
+
+export interface ExamResultCommentResponse {
+  comment: ExamResultComment;
+}

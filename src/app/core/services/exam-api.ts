@@ -3,10 +3,13 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 import {
+  AddExamResultCommentPayload,
   CreateExamRequestPayload,
+  ExamRequestDetailResponse,
   ExamRequestListResponse,
   ExamRequestQuery,
   ExamRequestResponse,
+  ExamResultCommentResponse,
   MarkExamResultPayload,
   UpdateExamRequestPayload,
 } from '../models/exam-request';
@@ -32,6 +35,12 @@ export class ExamApi {
     );
   }
 
+  getById(id: string): Observable<ExamRequestDetailResponse> {
+    return this.http.get<ExamRequestDetailResponse>(
+      `${API_BASE_URL}/exams/${encodeURIComponent(id)}`,
+    );
+  }
+
   create(payload: CreateExamRequestPayload): Observable<ExamRequestResponse> {
     return this.http.post<ExamRequestResponse>(`${API_BASE_URL}/exams`, payload);
   }
@@ -53,6 +62,16 @@ export class ExamApi {
   cancel(id: string): Observable<ExamRequestResponse> {
     return this.http.delete<ExamRequestResponse>(
       `${API_BASE_URL}/exams/${encodeURIComponent(id)}`,
+    );
+  }
+
+  addComment(
+    id: string,
+    payload: AddExamResultCommentPayload,
+  ): Observable<ExamResultCommentResponse> {
+    return this.http.post<ExamResultCommentResponse>(
+      `${API_BASE_URL}/exams/${encodeURIComponent(id)}/comments`,
+      payload,
     );
   }
 }

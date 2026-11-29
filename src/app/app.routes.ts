@@ -85,11 +85,12 @@ export const routes: Routes = [
       import('./features/pharmacy/pages/pharmacy-catalog/pharmacy-catalog').then((m) => m.PharmacyCatalog),
   },
   {
-    path: 'exams',
+    path: 'exams/results',
     canActivate: [authGuard],
-    pathMatch: 'full',
     loadComponent: () =>
-      import('./features/exams/pages/exam-list/exam-list').then((m) => m.ExamList),
+      import('./features/exams/pages/exam-results-list/exam-results-list').then(
+        (m) => m.ExamResultsList,
+      ),
   },
   {
     path: 'exams/new',
@@ -102,6 +103,19 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/exams/pages/exam-form/exam-form').then((m) => m.ExamForm),
+  },
+  {
+    path: 'exams/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/exams/pages/exam-detail/exam-detail').then((m) => m.ExamDetail),
+  },
+  {
+    path: 'exams',
+    canActivate: [authGuard],
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/exams/pages/exam-list/exam-list').then((m) => m.ExamList),
   },
   {
     path: 'users',

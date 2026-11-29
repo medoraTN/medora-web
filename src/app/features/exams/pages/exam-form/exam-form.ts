@@ -143,17 +143,11 @@ export class ExamForm {
 
   private loadExam(id: string): void {
     this.examApi
-      .list()
+      .getById(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ items }) => {
-          const exam = items.find((item) => item.id === id);
-          if (!exam) {
-            this.errorMessage.set('Cette demande d’examen est introuvable.');
-            this.isLoading.set(false);
-            return;
-          }
-          this.fillForm(exam);
+        next: ({ examRequest }) => {
+          this.fillForm(examRequest);
           this.isLoading.set(false);
         },
         error: () => {

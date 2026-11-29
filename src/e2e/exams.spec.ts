@@ -33,6 +33,7 @@ const patient = {
 };
 
 test.beforeEach(async ({ page }) => {
+  const comments: Array<Record<string, unknown>> = [];
   let exams: Array<Record<string, unknown>> = [
     {
       id: 'exam-1',
@@ -44,6 +45,21 @@ test.beforeEach(async ({ page }) => {
       status: 'REQUESTED',
       resultNote: null,
       resultLink: null,
+      scheduledAt: null,
+      createdById: staff.id,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: 'exam-2',
+      patientId: patient.id,
+      type: 'RADIOLOGY',
+      description: 'Radio thorax',
+      requestedAt: new Date().toISOString(),
+      priority: 'URGENT',
+      status: 'RESULT_AVAILABLE',
+      resultNote: 'Pas d’anomalie',
+      resultLink: 'https://example.com/radio.pdf',
       scheduledAt: null,
       createdById: staff.id,
       createdAt: new Date().toISOString(),
@@ -83,7 +99,42 @@ test.beforeEach(async ({ page }) => {
       return;
     }
     if (path === '/exams' && request.method() === 'GET') {
-      await respond({ items: exams });
+      const bucket = url.searchParams.get('bucket');
+      const items =
+        bucket === 'available'
+          ? exams.filter((item) => item.status === 'RESULT_AVAILABLE')
+          : exams;
+      await respond({ items });
+      return;
+    }
+    if (path.match(/^\/exams\/[^/]+$/) && request.method() === 'GET') {
+      const id = path.split('/').at(-1);
+      const exam = exams.find((item) => item.id === id);
+      if (!exam) {
+        await respond({ error: { code: 'NOT_FOUND' } }, 404);
+        return;
+      }
+      const examComments = comments.filter((item) => item.examRequestId === id);
+      await respond({ examRequest: { ...exam, comments: examComments } });
+      return;
+    }
+    if (path.match(/^\/exams\/[^/]+\/comments$/) && request.method() === 'POST') {
+      const id = path.split('/').at(-2);
+      const body = request.postDataJSON() as { content: string };
+      const comment = {
+        id: `comment-${comments.length + 1}`,
+        examRequestId: id,
+        content: body.content,
+        authorId: staff.id,
+        author: { id: staff.id, firstName: staff.firstName, lastName: staff.lastName },
+        createdAt: new Date().toISOString(),
+      };
+      comments.push(comment);
+      await respond({ comment }, 201);
+      return;
+    }
+    if (path === `/patients/${patient.id}` && request.method() === 'GET') {
+      await respond({ patient });
       return;
     }
     if (path === '/exams/patient/patient-1' && request.method() === 'GET') {
@@ -186,6 +237,32 @@ test('shows bucket views and marks a result', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer le résultat' }).click();
   expect((await resultRequest).postDataJSON()).toMatchObject({ resultNote: 'Résultat normal' });
   await expect(page.getByText('Le résultat a été marqué comme disponible.')).toBeVisible();
+});
+
+test('lists available results and opens detail', async ({ page }) => {
+  await page.goto('/exams/results');
+  await expect(page.getByRole('heading', { name: 'Résultats d’examen' })).toBeVisible();
+  await expect(page.getByText('Radio thorax')).toBeVisible();
+  await expect(page.getByText('NFS')).not.toBeVisible();
+  await page.getByRole('link', { name: 'Voir le détail' }).click();
+  await expect(page).toHaveURL('/exams/exam-2');
+  await expect(page.getByText('Pas d’anomalie')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ouvrir le document / lien' })).toBeVisible();
+});
+
+test('adds a comment on an exam result', async ({ page }) => {
+  await page.goto('/exams/exam-2');
+  await page.locator('#exam-comment').fill('Contrôle dans 48 h');
+  const commentRequest = page.waitForRequest(
+    (request) =>
+      request.url() === `${apiUrl}/exams/exam-2/comments` && request.method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Publier le commentaire' }).click();
+  expect((await commentRequest).postDataJSON()).toMatchObject({
+    content: 'Contrôle dans 48 h',
+  });
+  await expect(page.getByText('Commentaire ajouté.')).toBeVisible();
+  await expect(page.getByText('Contrôle dans 48 h')).toBeVisible();
 });
 
 test('asks for confirmation before cancelling an exam', async ({ page }) => {
