@@ -112,6 +112,23 @@ export interface ReservationQuery {
   roomId?: string;
 }
 
+/** Active reminder statuses — cancelled never appears in rappels. */
+export const RESERVATION_REMINDER_STATUSES = [
+  'PENDING',
+  'CONFIRMED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'POSTPONED',
+] as const;
+
+export type ReservationReminderStatus = (typeof RESERVATION_REMINDER_STATUSES)[number];
+
+export interface ReservationReminderQuery {
+  date?: string;
+  status?: ReservationReminderStatus;
+  serviceType?: ReservationServiceType;
+}
+
 export interface ReservationSlotQuery {
   date: string;
   serviceType: ReservationServiceType;
