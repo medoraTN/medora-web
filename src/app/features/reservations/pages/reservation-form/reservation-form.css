@@ -249,3 +249,37 @@ h1 {
     animation-duration: 0.01ms !important;
   }
 }
+
+.slots-fieldset {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #d7dfe2;
+  border-radius: 14px;
+}
+.slots-fieldset legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.slot-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #d7dfe2;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.slot-option.unavailable {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.slot-option:has(input:checked) {
+  border-color: #0f766e;
+  background: #f0faf8;
+}

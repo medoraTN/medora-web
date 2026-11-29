@@ -8,8 +8,12 @@
 
   <section class="content" aria-labelledby="page-title">
     <p class="eyebrow">ORGANISATION DES SOINS</p>
-    <h1 id="page-title">{{ isEditing() ? 'Modifier la réservation' : 'Nouvelle réservation' }}</h1>
-    <p class="subtitle">Planifiez simplement un rendez-vous ou un examen pour un patient.</p>
+    <h1 id="page-title">
+      {{ isEditing() ? 'Modifier / reporter la réservation' : 'Nouvelle réservation' }}
+    </h1>
+    <p class="subtitle">
+      Choisissez un service, une durée et un créneau disponible — sans double réservation.
+    </p>
 
     @if (isLoading()) {
       <div class="loading-state" role="status"><span class="spinner"></span>Chargement…</div>
@@ -34,34 +38,62 @@
               }
             </select>
           </label>
-          @if (!patientError() && patients().length === 0) {
-            <p class="field-help">Aucun patient disponible. Créez d’abord un dossier patient.</p>
-          }
         }
 
+        <label class="field" for="serviceType">
+          <span>Service <b aria-hidden="true">*</b></span>
+          <select
+            id="serviceType"
+            name="serviceType"
+            [(ngModel)]="serviceType"
+            required
+            (ngModelChange)="onScheduleInputsChanged()"
+          >
+            @for (type of serviceTypes; track type) {
+              <option [value]="type">{{ serviceTypeLabels[type] }}</option>
+            }
+          </select>
+        </label>
+
         <label class="field" for="service">
-          <span>Type de prestation <b aria-hidden="true">*</b></span>
+          <span>Libellé <small>Facultatif</small></span>
           <input
             id="service"
             name="service"
             type="text"
             [(ngModel)]="service"
-            required
             maxlength="120"
-            placeholder="Ex. Consultation, imagerie…"
+            [placeholder]="serviceTypeLabels[serviceType]"
           />
         </label>
 
+        @if (serviceType === 'OR') {
+          <label class="field" for="roomId">
+            <span>Salle de bloc <b aria-hidden="true">*</b></span>
+            <select
+              id="roomId"
+              name="roomId"
+              [(ngModel)]="roomId"
+              required
+              (ngModelChange)="onScheduleInputsChanged()"
+            >
+              <option value="" disabled>Sélectionner une salle</option>
+              @for (room of rooms(); track room.id) {
+                <option [value]="room.id">{{ room.name }} · {{ room.service }}</option>
+              }
+            </select>
+          </label>
+        }
+
         <div class="field-row">
           <label class="field" for="examination">
-            <span>Examen <small>Facultatif</small></span>
+            <span>Examen / type <small>Facultatif</small></span>
             <input
               id="examination"
               name="examination"
               type="text"
               [(ngModel)]="examination"
               maxlength="120"
-              placeholder="Ex. Radiographie"
             />
           </label>
           <label class="field" for="practitioner">
@@ -72,7 +104,6 @@
               type="text"
               [(ngModel)]="practitioner"
               maxlength="120"
-              placeholder="Nom du praticien"
             />
           </label>
         </div>
@@ -87,11 +118,8 @@
               [(ngModel)]="scheduledDate"
               [min]="minDate"
               required
+              (ngModelChange)="onScheduleInputsChanged()"
             />
-          </label>
-          <label class="field" for="time">
-            <span>Heure <b aria-hidden="true">*</b></span>
-            <input id="time" name="time" type="time" [(ngModel)]="scheduledTime" required />
           </label>
           <label class="field duration-field" for="duration">
             <span>Durée <b aria-hidden="true">*</b></span>
@@ -105,14 +133,44 @@
                 max="1440"
                 step="1"
                 required
+                (ngModelChange)="onScheduleInputsChanged()"
               />
               <span>min</span>
             </div>
           </label>
         </div>
 
+        <fieldset class="slots-fieldset">
+          <legend>Créneau disponible <b aria-hidden="true">*</b></legend>
+          @if (slotsLoading()) {
+            <p class="field-help">Chargement des créneaux…</p>
+          } @else if (!scheduledDate) {
+            <p class="field-help">Choisissez d’abord une date.</p>
+          } @else if (serviceType === 'OR' && !roomId) {
+            <p class="field-help">Choisissez une salle de bloc pour voir les créneaux.</p>
+          } @else if (slots().length === 0) {
+            <p class="field-help">Aucun créneau calculé pour cette date.</p>
+          } @else {
+            <div class="slots-grid">
+              @for (slot of slots(); track slot.start) {
+                <label class="slot-option" [class.unavailable]="!slot.available">
+                  <input
+                    type="radio"
+                    name="slot"
+                    [value]="slot.start"
+                    [(ngModel)]="selectedSlotStart"
+                    [disabled]="!slot.available"
+                    required
+                  />
+                  <span>{{ slot.start | date: 'HH:mm' }} – {{ slot.end | date: 'HH:mm' }}</span>
+                </label>
+              }
+            </div>
+          }
+        </fieldset>
+
         <p class="form-hint">
-          Les champs marqués d’un * sont obligatoires. La réservation doit être dans le futur.
+          Les chevauchements évidents sur le même service ou la même salle sont refusés.
         </p>
         <div class="form-actions">
           <a class="cancel-button" routerLink="/reservations">Annuler</a>
@@ -124,7 +182,7 @@
             @if (isSaving()) {
               Enregistrement…
             } @else {
-              {{ isEditing() ? 'Enregistrer les modifications' : 'Créer la réservation' }}
+              {{ isEditing() ? 'Enregistrer' : 'Créer la réservation' }}
             }
           </button>
         </div>

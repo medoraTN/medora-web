@@ -34,8 +34,8 @@
 | `PATCH /api/patients/:id/status`                                                                                                                                 | `ADMIN`, `MEDICAL`                |
 | `GET /api/patients/:patientId/medical-record`                                                                                                                    | `ADMIN`, `MEDICAL`, `SUPERVISOR`  |
 | `PATCH /api/patients/:patientId/medical-record`, `POST /api/patients/:patientId/medical-record/notes`                                                            | `ADMIN`, `MEDICAL`                |
-| `POST /api/reservations`, `PATCH /api/reservations/:id`, `DELETE /api/reservations/:id`                                                                          | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
-| `GET /api/reservations`                                                                                                                                          | All four roles                    |
+| `POST /api/reservations`, `PATCH /api/reservations/:id`, `POST /api/reservations/:id/reschedule`, `DELETE /api/reservations/:id`                                | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `GET /api/reservations`, `GET /api/reservations/slots`, `GET /api/reservations/:id/history`                                                                      | All four roles                    |
 | `POST /api/units`, `POST /api/beds`                                                                                                                              | `ADMIN`, `ADMIN_STAFF`            |
 | `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history`                                                                                                   | All four roles                    |
 | `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status`                                           | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
@@ -378,7 +378,7 @@ Requires `ADMIN` or `MEDICAL`.
 
 ## Reservations
 
-A reservation represents a single service/prestation. `practitioner` and `examination` are optional.
+MED-30 advanced reservations: typed services, simple créneaux, overlap prevention, reschedule, cancel reason, and history. Keep scheduling simple (no full planner).
 
 ### Reservation Object
 
@@ -386,18 +386,24 @@ A reservation represents a single service/prestation. `practitioner` and `examin
 {
   "id": "reservation-id",
   "patientId": "patient-id",
+  "serviceType": "IMAGING",
   "service": "Imaging",
   "practitioner": "Dr Example",
   "examination": "X-ray",
+  "roomId": null,
   "scheduledAt": "2026-12-01T09:00:00.000Z",
   "durationMinutes": 30,
   "status": "PENDING",
+  "cancelReason": null,
+  "previousScheduledAt": null,
   "createdAt": "2026-01-01T10:00:00.000Z",
   "updatedAt": "2026-01-01T10:00:00.000Z"
 }
 ```
 
-- **Statuses:** `PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`.
+- **Service types:** `CONSULTATION`, `EXAM`, `LAB`, `IMAGING`, `OR` (`roomId` required for `OR`).
+- **Statuses:** `PENDING`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `POSTPONED`.
+- Active statuses (`PENDING`/`CONFIRMED`/`IN_PROGRESS`/`POSTPONED`) occupy créneaux with half-open intervals. Same `serviceType` or same `roomId` conflicts return `409 RESERVATION_SCHEDULE_CONFLICT`.
 
 ---
 
@@ -405,35 +411,10 @@ A reservation represents a single service/prestation. `practitioner` and `examin
 
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 
-- **Required:** `patientId`, `service`, `scheduledAt`, `durationMinutes`.
-- **Optional and nullable:** `practitioner`, `examination`.
-- `scheduledAt` must be an ISO 8601 date-time with a timezone and must be in the future.
-- `durationMinutes` must be a positive integer.
-- The backend sets `status` to `PENDING`.
-
-**Request:**
-
-```json
-{
-  "patientId": "patient-id",
-  "service": "Imaging",
-  "practitioner": "Dr Example",
-  "examination": "X-ray",
-  "scheduledAt": "2026-12-01T09:00:00.000Z",
-  "durationMinutes": 30
-}
-```
-
-**Success (`201 Created`):**
-
-```json
-{
-  "reservation": { "...": "reservation object" }
-}
-```
-
-- Invalid fields or a past schedule return `400 VALIDATION_ERROR`.
-- An unknown patient returns `404 NOT_FOUND`.
+- **Required:** `patientId`, `serviceType`, `scheduledAt`, `durationMinutes`.
+- **Optional:** `service` (defaults to the service-type label), `practitioner`, `examination`, `roomId`.
+- `scheduledAt` must be a future ISO 8601 date-time with timezone; `durationMinutes` is 1–1440.
+- Backend sets `status` to `PENDING` and writes a `CREATED` history event.
 
 ---
 
@@ -443,19 +424,39 @@ Requires any authenticated role.
 
 **Optional Query Filters:**
 
-- `date=YYYY-MM-DD`: filters the UTC calendar day
-- `status`: reservation status (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`)
-- `patientId`: patient ID
+- `date=YYYY-MM-DD` (UTC day)
+- `dateFrom` / `dateTo` (inclusive UTC dates for week views)
+- `status`, `serviceType`, `patientId`, `roomId`
 
-**Success (`200 OK`):**
+---
+
+### `GET /api/reservations/slots`
+
+Requires any authenticated role. Returns simple UTC slots from `08:00` to `18:00` every 30 minutes.
+
+**Query:** `date`, `serviceType`, `durationMinutes` (default 30), optional `roomId`, optional `excludeReservationId`.
 
 ```json
 {
-  "items": [{ "...": "reservation object" }]
+  "items": [{ "start": "2030-06-01T08:00:00.000Z", "end": "2030-06-01T08:30:00.000Z", "available": true }]
 }
 ```
 
-> This endpoint currently does not return pagination.
+---
+
+### `GET /api/reservations/:id/history`
+
+Requires any authenticated role. Returns newest-first history (`CREATED`, `UPDATED`, `RESCHEDULED`, `STATUS_CHANGED`, `CANCELLED`).
+
+---
+
+### `POST /api/reservations/:id/reschedule`
+
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+- Body: `scheduledAt` (required), optional `durationMinutes`, optional `roomId`.
+- Sets `previousScheduledAt`, moves the créneau, and sets `POSTPONED` when allowed.
+- Writes a `RESCHEDULED` history event.
 
 ---
 
@@ -463,56 +464,27 @@ Requires any authenticated role.
 
 Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
 
-- Send one or more of: `service`, `practitioner`, `examination`, `scheduledAt`, `durationMinutes`, `status`.
+- Send one or more of: `serviceType`, `service`, `practitioner`, `examination`, `roomId`, `scheduledAt`, `durationMinutes`, `status`.
 - `patientId` cannot be changed.
-- At least one field is required.
-- A provided `scheduledAt` must be a future ISO 8601 date-time with a timezone.
-
-**Request:**
-
-```json
-{
-  "scheduledAt": "2026-12-01T10:00:00.000Z",
-  "status": "CONFIRMED"
-}
-```
-
-**Success (`200 OK`):**
-
-```json
-{
-  "reservation": { "...": "updated reservation object" }
-}
-```
-
-- Missing reservation returns `404 NOT_FOUND`.
-- Invalid status transitions or edits to terminal reservations return `409 INVALID_RESERVATION_TRANSITION`.
 
 **Allowed Status Transitions:**
 
-- `PENDING` $\rightarrow$ `CONFIRMED` or `CANCELLED`
-- `CONFIRMED` $\rightarrow$ `CANCELLED` or `COMPLETED`
-- `CANCELLED` and `COMPLETED` are **terminal**.
+- `PENDING` → `CONFIRMED` | `CANCELLED` | `POSTPONED`
+- `CONFIRMED` → `IN_PROGRESS` | `CANCELLED` | `COMPLETED` | `POSTPONED`
+- `IN_PROGRESS` → `COMPLETED` | `CANCELLED`
+- `POSTPONED` → `CONFIRMED` | `CANCELLED`
+- `CANCELLED` and `COMPLETED` are terminal (`409 INVALID_RESERVATION_TRANSITION`).
 
 ---
 
 ### `DELETE /api/reservations/:id`
 
-Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Performs a **soft cancellation**; it does not delete the reservation row.
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Soft cancellation.
 
-**Success (`200 OK`):**
-
-```json
-{
-  "reservation": { "...": "reservation object with status: CANCELLED" }
-}
-```
-
-- Repeating cancellation returns the already-cancelled reservation (`200 OK`).
-- Cancelling a `COMPLETED` reservation returns `409 INVALID_RESERVATION_TRANSITION`.
-- Missing ID returns `404 NOT_FOUND`.
+- Optional body: `{ "reason": "…" }` stored on `cancelReason`.
 
 ---
+
 
 ## Exam Requests
 

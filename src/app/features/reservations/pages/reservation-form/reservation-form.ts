@@ -1,15 +1,24 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { OperatingRoom } from '../../../../core/models/intervention';
 import { Patient } from '../../../../core/models/patient';
-import { Reservation } from '../../../../core/models/reservation';
+import {
+  RESERVATION_SERVICE_TYPES,
+  RESERVATION_SERVICE_TYPE_LABELS,
+  Reservation,
+  ReservationServiceType,
+  ReservationSlot,
+} from '../../../../core/models/reservation';
+import { Auth } from '../../../../core/services/auth';
+import { InterventionApi } from '../../../../core/services/intervention-api';
 import { PatientApi } from '../../../../core/services/patient-api';
 import { ReservationApi } from '../../../../core/services/reservation-api';
-import { Auth } from '../../../../core/services/auth';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink],
   selector: 'app-reservation-form',
   styleUrl: './reservation-form.css',
   templateUrl: './reservation-form.html',
@@ -17,30 +26,40 @@ import { Auth } from '../../../../core/services/auth';
 export class ReservationForm {
   private readonly patientApi = inject(PatientApi);
   private readonly reservationApi = inject(ReservationApi);
+  private readonly interventionApi = inject(InterventionApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(Auth);
 
   readonly patients = signal<Patient[]>([]);
+  readonly rooms = signal<OperatingRoom[]>([]);
+  readonly slots = signal<ReservationSlot[]>([]);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly isEditing = signal(false);
+  readonly slotsLoading = signal(false);
   readonly errorMessage = signal('');
   readonly patientError = signal('');
   readonly minDate = this.localDate(new Date());
+  readonly serviceTypes = RESERVATION_SERVICE_TYPES;
+  readonly serviceTypeLabels = RESERVATION_SERVICE_TYPE_LABELS;
 
   patientId = '';
+  serviceType: ReservationServiceType = 'CONSULTATION';
   service = '';
   practitioner = '';
   examination = '';
+  roomId = '';
   scheduledDate = '';
-  scheduledTime = '';
+  selectedSlotStart = '';
   durationMinutes = 30;
   private reservationId = '';
+  private currentScheduledAt = '';
 
   constructor() {
     this.loadPatients();
+    this.loadRooms();
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.reservationId = id;
@@ -51,6 +70,43 @@ export class ReservationForm {
     }
   }
 
+  onScheduleInputsChanged(): void {
+    if (!this.scheduledDate || !this.serviceType || !this.durationMinutes) {
+      this.slots.set([]);
+      return;
+    }
+    if (this.serviceType === 'OR' && !this.roomId) {
+      this.slots.set([]);
+      return;
+    }
+    this.slotsLoading.set(true);
+    this.reservationApi
+      .listSlots({
+        date: this.scheduledDate,
+        serviceType: this.serviceType,
+        durationMinutes: Number(this.durationMinutes),
+        ...(this.roomId ? { roomId: this.roomId } : {}),
+        ...(this.reservationId ? { excludeReservationId: this.reservationId } : {}),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ items }) => {
+          this.slots.set(items);
+          this.slotsLoading.set(false);
+          if (
+            this.selectedSlotStart &&
+            !items.some((slot) => slot.start === this.selectedSlotStart && slot.available)
+          ) {
+            this.selectedSlotStart = '';
+          }
+        },
+        error: () => {
+          this.slotsLoading.set(false);
+          this.errorMessage.set('Impossible de charger les créneaux disponibles.');
+        },
+      });
+  }
+
   save(): void {
     this.errorMessage.set('');
     if (!['ADMIN', 'ADMIN_STAFF', 'MEDICAL'].includes(this.auth.user()?.role ?? '')) {
@@ -58,23 +114,34 @@ export class ReservationForm {
       return;
     }
     if (!this.isValid()) {
-      this.errorMessage.set('Vérifiez les champs obligatoires et choisissez une date future.');
+      this.errorMessage.set(
+        'Vérifiez le patient, le service, le créneau disponible et la durée.',
+      );
       return;
     }
 
-    const scheduledAt = new Date(`${this.scheduledDate}T${this.scheduledTime}`).toISOString();
-    const payload = {
-      service: this.service.trim(),
+    const scheduledAt = this.selectedSlotStart;
+    const basePayload = {
+      serviceType: this.serviceType,
+      service: this.service.trim() || this.serviceTypeLabels[this.serviceType],
       practitioner: this.practitioner.trim() || null,
       examination: this.examination.trim() || null,
+      roomId: this.serviceType === 'OR' ? this.roomId : null,
       scheduledAt,
       durationMinutes: Number(this.durationMinutes),
     };
 
     this.isSaving.set(true);
-    const request = this.isEditing()
-      ? this.reservationApi.update(this.reservationId, payload)
-      : this.reservationApi.create({ ...payload, patientId: this.patientId });
+    const request =
+      this.isEditing() && this.currentScheduledAt !== scheduledAt
+        ? this.reservationApi.reschedule(this.reservationId, {
+            scheduledAt,
+            durationMinutes: basePayload.durationMinutes,
+            roomId: basePayload.roomId,
+          })
+        : this.isEditing()
+          ? this.reservationApi.update(this.reservationId, basePayload)
+          : this.reservationApi.create({ ...basePayload, patientId: this.patientId });
 
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
@@ -101,61 +168,77 @@ export class ReservationForm {
       });
   }
 
+  private loadRooms(): void {
+    this.interventionApi
+      .listRooms()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ items }) => this.rooms.set(items),
+        error: () => this.rooms.set([]),
+      });
+  }
+
   private loadReservation(id: string): void {
     this.reservationApi
-      .list()
+      .list({})
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ items }) => {
           const reservation = items.find((item) => item.id === id);
           if (!reservation) {
-            this.errorMessage.set('Cette réservation est introuvable.');
+            this.errorMessage.set('Réservation introuvable.');
             this.isLoading.set(false);
             return;
           }
-          this.fillForm(reservation);
+          this.applyReservation(reservation);
           this.isLoading.set(false);
+          this.onScheduleInputsChanged();
         },
         error: () => {
-          this.errorMessage.set('Impossible de charger cette réservation. Réessayez.');
+          this.errorMessage.set('Impossible de charger la réservation.');
           this.isLoading.set(false);
         },
       });
   }
 
-  private fillForm(reservation: Reservation): void {
-    const scheduled = new Date(reservation.scheduledAt);
+  private applyReservation(reservation: Reservation): void {
     this.patientId = reservation.patientId;
+    this.serviceType = reservation.serviceType;
     this.service = reservation.service;
     this.practitioner = reservation.practitioner ?? '';
     this.examination = reservation.examination ?? '';
-    this.scheduledDate = this.localDate(scheduled);
-    this.scheduledTime = `${String(scheduled.getHours()).padStart(2, '0')}:${String(scheduled.getMinutes()).padStart(2, '0')}`;
+    this.roomId = reservation.roomId ?? '';
     this.durationMinutes = reservation.durationMinutes;
-  }
-
-  private localDate(value: Date): string {
-    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+    this.scheduledDate = reservation.scheduledAt.slice(0, 10);
+    this.selectedSlotStart = reservation.scheduledAt;
+    this.currentScheduledAt = reservation.scheduledAt;
   }
 
   private isValid(): boolean {
-    if (
-      !this.service.trim() ||
-      !this.scheduledDate ||
-      !this.scheduledTime ||
-      !Number.isInteger(Number(this.durationMinutes)) ||
-      Number(this.durationMinutes) < 1 ||
-      (!this.isEditing() && !this.patientId)
-    ) {
-      return false;
-    }
-    const scheduled = new Date(`${this.scheduledDate}T${this.scheduledTime}`);
-    return !Number.isNaN(scheduled.getTime()) && scheduled.getTime() > Date.now();
+    if (!this.serviceType || !this.scheduledDate || !this.selectedSlotStart) return false;
+    if (!this.isEditing() && !this.patientId) return false;
+    if (this.serviceType === 'OR' && !this.roomId) return false;
+    if (!Number.isFinite(this.durationMinutes) || this.durationMinutes < 1) return false;
+    return true;
+  }
+
+  private localDate(date: Date): string {
+    const offset = date.getTimezoneOffset();
+    return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 10);
   }
 
   private validationMessage(error: unknown): string {
-    const apiMessage = (error as { error?: { error?: { message?: string }; message?: string } })
-      ?.error?.error?.message;
-    return apiMessage || 'La réservation n’a pas pu être enregistrée. Vérifiez les informations.';
+    const payload = error as {
+      error?: { error?: { message?: string; code?: string } };
+      status?: number;
+    };
+    const code = payload?.error?.error?.code;
+    if (code === 'RESERVATION_SCHEDULE_CONFLICT') {
+      return 'Ce créneau est déjà pris pour ce service ou cette salle.';
+    }
+    return (
+      payload?.error?.error?.message?.trim() ||
+      'Impossible d’enregistrer la réservation. Vérifiez les champs.'
+    );
   }
 }
