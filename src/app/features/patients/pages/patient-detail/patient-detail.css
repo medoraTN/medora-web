@@ -163,6 +163,135 @@ h1 {
   gap: 18px;
 }
 
+.medical-record-card {
+  margin-top: 18px;
+}
+
+.medical-symbol {
+  background: #eaf7f1;
+  color: #197451;
+}
+
+.medical-notice {
+  margin-bottom: 14px;
+}
+
+.medical-loading {
+  min-height: 120px;
+  justify-content: center;
+}
+
+.medical-record-body {
+  display: grid;
+  gap: 24px;
+}
+
+.section-label {
+  margin: 0 0 12px;
+  color: #38565b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fiche-form,
+.note-form {
+  display: grid;
+  gap: 10px;
+}
+
+.fiche-form label,
+.note-form label {
+  color: #38565b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fiche-form textarea,
+.note-form textarea {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #e3e6e9;
+  border-radius: 8px;
+  outline: 0;
+  background: #fff;
+  color: #28484d;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.fiche-form textarea:focus,
+.note-form textarea:focus {
+  border-color: #5ac5c8;
+  box-shadow: 0 0 0 3px rgb(90 197 200 / 17%);
+}
+
+.fiche-readonly {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+}
+
+.notes-section {
+  padding-top: 6px;
+  border-top: 1px solid #edf0f1;
+}
+
+.empty-notes {
+  margin: 0 0 14px;
+  color: #7b898c;
+  font-size: 12px;
+}
+
+.notes-timeline {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.note-item {
+  padding: 12px 14px;
+  border: 1px solid #edf0f1;
+  border-radius: 10px;
+  background: #fbfcfc;
+}
+
+.note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #52676b;
+  font-size: 11px;
+}
+
+.note-meta strong {
+  color: #173e43;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.note-meta time {
+  color: #79898c;
+}
+
+.note-content {
+  margin: 0;
+  color: #28484d;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.access-denied-card .terminal-note {
+  margin-top: 0;
+}
+
 .detail-card,
 .message-card {
   border: 1px solid rgb(4 53 58 / 5%);

@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './src/e2e',
-  testMatch: '**/{auth,patients,reservations,dashboard,users,beds,icu,interventions,pharmacy,exams}.spec.ts',
+  testMatch:
+    '**/{auth,patients,reservations,dashboard,users,beds,icu,interventions,pharmacy,medical-record,exams}.spec.ts',
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
