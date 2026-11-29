@@ -1,20 +1,5 @@
 <main class="exams-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
-    </a>
-    <nav aria-label="Navigation principale">
-      <a routerLink="/patients">Patients</a>
-      <a routerLink="/reservations">Réservations</a>
-      <a routerLink="/exams">Examens</a>
-      <a routerLink="/exams/results">Résultats</a>
-      @if (isAdmin()) {
-        <a routerLink="/users">Utilisateurs</a>
-      }
-    </nav>
-  </header>
-
-  <section class="content" aria-labelledby="page-title">
+<section class="content" aria-labelledby="page-title">
   <a class="text-button back-link" routerLink="/exams/results">← Retour aux résultats</a>
 
     @if (errorMessage() && !exam()) {

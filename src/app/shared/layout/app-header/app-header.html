@@ -1,0 +1,43 @@
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/patients" aria-label="Medora, accueil" (click)="closeMenu()">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span>medora</span>
+    </a>
+
+    <button
+      class="menu-toggle"
+      type="button"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="primary-nav"
+      (click)="toggleMenu()"
+    >
+      <span class="sr-only">Menu</span>
+      <span aria-hidden="true">{{ menuOpen() ? '✕' : '☰' }}</span>
+    </button>
+
+    <nav
+      id="primary-nav"
+      class="primary-nav"
+      [class.open]="menuOpen()"
+      aria-label="Navigation principale"
+    >
+      @for (item of visibleItems(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact === true }"
+          [attr.aria-current]="null"
+          (click)="closeMenu()"
+        >
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="account-actions">
+      <span class="user-greeting">{{ user()?.firstName }} {{ user()?.lastName }}</span>
+      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
+    </div>
+  </div>
+</header>

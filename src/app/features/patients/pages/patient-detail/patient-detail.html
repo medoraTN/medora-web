@@ -1,16 +1,5 @@
 <main class="patient-detail-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>medora</span>
-    </a>
-    <div class="account-actions">
-      <span class="user-greeting">Bonjour, {{ user()?.firstName }}</span>
-      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
-    </div>
-  </header>
-
-  <section class="content" aria-labelledby="page-title" [attr.aria-busy]="isLoading()">
+<section class="content" aria-labelledby="page-title" [attr.aria-busy]="isLoading()">
     <a class="back-link" routerLink="/patients"
       ><span aria-hidden="true">←</span> Tous les patients</a
     >

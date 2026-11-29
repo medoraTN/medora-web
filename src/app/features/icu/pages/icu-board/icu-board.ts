@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Bed, BED_STATUS_LABELS, BedStatus } from '../../../../core/models/bed';
 import {
@@ -21,7 +20,7 @@ import { IcuApi } from '../../../../core/services/icu-api';
 import { PatientApi } from '../../../../core/services/patient-api';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule],
   selector: 'app-icu-board',
   styleUrl: './icu-board.css',
   templateUrl: './icu-board.html',
@@ -37,7 +36,6 @@ export class IcuBoard {
   readonly canManage = computed(() =>
     ['ADMIN', 'ADMIN_STAFF', 'MEDICAL'].includes(this.auth.user()?.role ?? ''),
   );
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
 
   readonly stays = signal<IcuStay[]>([]);
   readonly beds = signal<Bed[]>([]);

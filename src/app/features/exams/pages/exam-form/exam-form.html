@@ -1,13 +1,8 @@
 <main class="exam-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, accueil">
-      <span class="brand-mark" aria-hidden="true">M</span><span>medora</span>
-    </a>
+<section class="content" aria-labelledby="page-title">
+    
     <a class="back-link" routerLink="/exams">← Tous les examens</a>
-  </header>
-
-  <section class="content" aria-labelledby="page-title">
-    <p class="eyebrow">SUIVI CLINIQUE</p>
+<p class="eyebrow">SUIVI CLINIQUE</p>
     <h1 id="page-title">{{ isEditing() ? 'Modifier la demande' : 'Nouvelle demande d’examen' }}</h1>
     <p class="subtitle">Créez ou mettez à jour une demande liée à un patient.</p>
 

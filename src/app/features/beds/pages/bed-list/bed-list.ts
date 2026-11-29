@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import {
   BED_ASSIGNMENT_EVENT_LABELS,
@@ -26,7 +25,7 @@ import { BedApi } from '../../../../core/services/bed-api';
 import { PatientApi } from '../../../../core/services/patient-api';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule],
   selector: 'app-bed-list',
   styleUrl: './bed-list.css',
   templateUrl: './bed-list.html',
@@ -44,7 +43,6 @@ export class BedList {
   readonly canCreate = computed(() =>
     ['ADMIN', 'ADMIN_STAFF'].includes(this.auth.user()?.role ?? ''),
   );
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
 
   readonly units = signal<Unit[]>([]);
   readonly beds = signal<Bed[]>([]);

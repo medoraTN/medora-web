@@ -70,6 +70,19 @@ export interface PatientQuery {
   status?: PatientStatus;
 }
 
+export interface CreatePatientPayload {
+  recordNumber: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  sex?: PatientSex;
+  phone: string;
+  address?: string | null;
+  arrivalReason: string;
+  urgencyLevel: number;
+  internalNotes?: string | null;
+}
+
 export const PATIENT_STATUS_TRANSITIONS: Record<PatientStatus, PatientStatus[]> = {
   WAITING: ['IN_PROGRESS', 'TRANSFERRED', 'CANCELLED'],
   IN_PROGRESS: [

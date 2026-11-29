@@ -32,7 +32,6 @@ export class ExamDetail {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(Auth);
 
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly canComment = computed(() =>
     ['ADMIN', 'MEDICAL', 'SUPERVISOR'].includes(this.auth.user()?.role ?? ''),
   );

@@ -5,33 +5,6 @@
   color: #04353a;
   font-family: Inter, 'Segoe UI', sans-serif;
 }
-
-.topbar {
-  display: flex;
-  min-height: 70px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 max(24px, calc((100% - 1020px) / 2));
-  border-bottom: 1px solid rgb(4 53 58 / 8%);
-  background: #fff;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #04353a;
-  font-size: 21px;
-  font-weight: 750;
-  text-decoration: none;
-}
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #5ac5c8;
-}
 .form-nav {
   display: inline-flex;
   align-items: center;
@@ -219,10 +192,6 @@ h1 {
   }
 }
 @media (max-width: 620px) {
-  .topbar {
-    min-height: 62px;
-    padding: 0 18px;
-  }
   .content {
     width: calc(100% - 32px);
     padding-top: 32px;

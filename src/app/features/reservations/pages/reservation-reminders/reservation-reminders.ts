@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,7 +15,6 @@ import {
   ReservationServiceType,
   ReservationStatus,
 } from '../../../../core/models/reservation';
-import { Auth } from '../../../../core/services/auth';
 import { PatientApi } from '../../../../core/services/patient-api';
 import { ReservationApi } from '../../../../core/services/reservation-api';
 
@@ -29,10 +28,8 @@ export class ReservationReminders {
   private readonly patientApi = inject(PatientApi);
   private readonly reservationApi = inject(ReservationApi);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly auth = inject(Auth);
   private requestNumber = 0;
 
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly reservations = signal<Reservation[]>([]);
   readonly patients = signal<Patient[]>([]);
   readonly statuses = RESERVATION_REMINDER_STATUSES;

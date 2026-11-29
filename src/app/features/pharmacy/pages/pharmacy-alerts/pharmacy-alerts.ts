@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -11,7 +11,6 @@ import {
   PharmacyStockLevel,
   pharmacyStockLevel,
 } from '../../../../core/models/pharmacy-item';
-import { Auth } from '../../../../core/services/auth';
 import { PharmacyApi } from '../../../../core/services/pharmacy-api';
 
 @Component({
@@ -22,9 +21,7 @@ import { PharmacyApi } from '../../../../core/services/pharmacy-api';
 })
 export class PharmacyAlerts {
   private readonly api = inject(PharmacyApi);
-  private readonly auth = inject(Auth);
 
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly items = signal<PharmacyItem[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');

@@ -1,25 +1,4 @@
 <main class="patients-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>medora</span>
-    </a>
-    <div class="account-actions">
-      <button class="sign-out" type="button" (click)="openDashboard()">Tableau de bord</button>
-      <button class="sign-out" type="button" (click)="openReservations()">Réservations</button>
-      <button class="sign-out" type="button" (click)="openBeds()">Lits</button>
-      <a class="sign-out" routerLink="/pharmacy">Pharmacie</a>
-      <a class="sign-out" routerLink="/interventions">Bloc</a>
-      <button class="sign-out" type="button" (click)="openIcu()">ICU</button>
-      <button class="sign-out" type="button" (click)="openExams()">Examens</button>
-      @if (isAdmin()) {
-        <button class="sign-out" type="button" (click)="openUsers()">Utilisateurs</button>
-      }
-      <span class="user-greeting">Bonjour, {{ user()?.firstName }}</span>
-      <button class="sign-out" type="button" (click)="logout()">Déconnexion</button>
-    </div>
-  </header>
-
   <section class="content" aria-labelledby="page-title">
     <div class="page-heading">
       <div>
@@ -27,11 +6,85 @@
         <h1 id="page-title">Patients</h1>
         <p class="subtitle">Retrouvez rapidement un dossier et suivez la prise en charge.</p>
       </div>
-      <div class="patient-count" aria-live="polite">
-        <span class="count-number">{{ pagination().total }}</span>
-        <span>{{ pagination().total === 1 ? 'patient' : 'patients' }}</span>
+      <div class="heading-actions">
+        <div class="patient-count" aria-live="polite">
+          <span class="count-number">{{ pagination().total }}</span>
+          <span>{{ pagination().total === 1 ? 'patient' : 'patients' }}</span>
+        </div>
+        @if (canCreate()) {
+          <button class="primary-button" type="button" (click)="openCreateForm()">
+            Nouveau patient
+          </button>
+        }
       </div>
     </div>
+
+    @if (successMessage()) {
+      <p class="notice success-notice" role="status">{{ successMessage() }}</p>
+    }
+
+    @if (showCreateForm() && canCreate()) {
+      <form class="create-form" (ngSubmit)="createPatient()">
+        <h2>Créer un patient</h2>
+        <label>
+          N° dossier
+          <input name="recordNumber" [(ngModel)]="form.recordNumber" required maxlength="64" />
+        </label>
+        <label>
+          Prénom
+          <input name="firstName" [(ngModel)]="form.firstName" required maxlength="100" />
+        </label>
+        <label>
+          Nom
+          <input name="lastName" [(ngModel)]="form.lastName" required maxlength="100" />
+        </label>
+        <label>
+          Date de naissance
+          <input name="dateOfBirth" type="date" [(ngModel)]="form.dateOfBirth" required />
+        </label>
+        <label>
+          Sexe
+          <select name="sex" [(ngModel)]="form.sex">
+            @for (sex of sexes; track sex) {
+              <option [value]="sex">{{ sexLabels[sex] }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Téléphone
+          <input name="phone" [(ngModel)]="form.phone" required maxlength="30" />
+        </label>
+        <label>
+          Adresse
+          <input name="address" [(ngModel)]="form.address" maxlength="2000" />
+        </label>
+        <label>
+          Motif d’arrivée
+          <input name="arrivalReason" [(ngModel)]="form.arrivalReason" required maxlength="1000" />
+        </label>
+        <label>
+          Niveau d’urgence
+          <input
+            name="urgencyLevel"
+            type="number"
+            min="1"
+            step="1"
+            [(ngModel)]="form.urgencyLevel"
+            required
+          />
+        </label>
+        <label class="full-width">
+          Notes internes
+          <textarea name="internalNotes" [(ngModel)]="form.internalNotes" maxlength="2000"></textarea>
+        </label>
+        <div class="form-actions">
+          <button class="clear-button" type="button" (click)="closeCreateForm()">Annuler</button>
+          <button class="primary-button" type="submit" [disabled]="isSaving()">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    }
 
     <form class="filters" (ngSubmit)="applyFilters()">
       <label class="search-field" for="patient-search">
