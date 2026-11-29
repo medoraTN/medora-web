@@ -44,8 +44,7 @@
 | `GET /api/icu/stays`, `GET /api/icu/stays/:id/history` | All four roles |
 | `GET /api/pharmacy/items`, `GET /api/pharmacy/items/:id` | All four roles |
 | `POST /api/pharmacy/items`, `PATCH /api/pharmacy/items/:id`, `PATCH /api/pharmacy/items/:id/deactivate` | `ADMIN`, `ADMIN_STAFF` |
-| `POST /api/or/interventions` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
-| `GET /api/or/interventions`, `GET /api/tracking` | All four roles |
+| `GET /api/tracking` | All four roles |
 
 > Every protected request checks the user’s current active state and role from the backend. Deactivation or a role change therefore takes effect immediately for existing JWTs as well.
 
@@ -898,25 +897,6 @@ Requires any authenticated role.
 
 ## OR Interventions (minimal) and Tracking
 
-### OR Intervention Object
-```json
-{
-  "id": "intervention-id",
-  "patientId": "patient-id",
-  "roomName": "Salle 1",
-  "surgeon": "Dr Bloc",
-  "scheduledAt": "2030-01-01T10:30:00.000Z",
-  "durationMinutes": 60,
-  "status": "PLANNED",
-  "internalNotes": "Chirurgie du jour",
-  "createdAt": "2030-01-01T08:00:00.000Z",
-  "updatedAt": "2030-01-01T08:00:00.000Z"
-}
-```
-
-- `status`: `PLANNED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`.
-- Full OR room planning/overlap rules belong to MED-22; this endpoint supports the unified tracking view.
-
 ### Tracking Item Object
 ```json
 {
@@ -932,15 +912,10 @@ Requires any authenticated role.
 
 - `kind`: `ICU` or `OR`.
 - Active view only: discharged ICU stays and completed/cancelled interventions are excluded.
-
-### `POST /api/or/interventions`
-Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
-
-### `GET /api/or/interventions`
-Requires any authenticated role. Query: `date`, `status`, `activeOnly`.
+- OR rows come from MED-22 `/api/interventions` (`PLANNED` / `IN_PROGRESS`); `location` is the operating-room name and `lastComment` is the surgeon.
 
 ### `GET /api/tracking`
-Requires any authenticated role. Unified Bloc + ICU operational list.
+Requires any authenticated role. Unified Bloc + ICU operational list (reuses ICU stays + MED-22 interventions).
 
 **Query:**
 - `service` (optional): `ICU` or `OR`
