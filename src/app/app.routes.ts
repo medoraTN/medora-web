@@ -56,14 +56,41 @@ export const routes: Routes = [
   {
     path: 'beds',
     canActivate: [authGuard],
+    loadComponent: () => import('./features/beds/pages/bed-list/bed-list').then((m) => m.BedList),
+  },
+  {
+    path: 'interventions',
+    canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/beds/pages/bed-list/bed-list').then((m) => m.BedList),
+      import('./features/interventions/pages/intervention-board/intervention-board').then(
+        (m) => m.InterventionBoard,
+      ),
   },
   {
     path: 'icu',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/icu/pages/icu-board/icu-board').then((m) => m.IcuBoard),
+  },
+  {
+    path: 'pharmacy/alerts',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/pharmacy/pages/pharmacy-alerts/pharmacy-alerts').then((m) => m.PharmacyAlerts),
+  },
+  {
+    path: 'pharmacy',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/pharmacy/pages/pharmacy-catalog/pharmacy-catalog').then((m) => m.PharmacyCatalog),
+  },
+  {
+    path: 'tracking',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/tracking/pages/tracking-board/tracking-board').then(
+        (m) => m.TrackingBoard,
+      ),
   },
   {
     path: 'users',

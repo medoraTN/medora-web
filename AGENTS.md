@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository is an Angular frontend. Application code lives in `src/app/`: `core/` contains shared models, API services, guards, interceptors, and configuration; `features/` groups screens by domain (auth, dashboard, patients, reservations, beds, icu, users). Keep each screen's TypeScript, HTML, CSS, and unit spec together. Global styles and bootstrap files are in `src/`; static assets are in `public/`. Browser-level Playwright specs are under `src/e2e/`.
+This repository is an Angular frontend. Application code lives in `src/app/`: `core/` contains shared models, API services, guards, interceptors, and configuration; `features/` groups screens by domain (auth, dashboard, patients, reservations, beds, ICU, interventions, pharmacy, tracking, users). Keep each screen's TypeScript, HTML, CSS, and unit spec together. Global styles and bootstrap files are in `src/`; static assets are in `public/`. Browser-level Playwright specs are under `src/e2e/`.
 
 ## Build, Test, and Development Commands
 
@@ -28,4 +28,4 @@ Recent commits use short conventional-style prefixes such as `chore:`. Use an im
 
 ## Configuration & API
 
-Keep backend access behind the `core/services` API clients and follow `API_CONTRACT.md` when changing request or response shapes. Do not commit credentials or local secrets; use the project's configuration mechanisms for environment-specific values.
+Keep backend access behind the `core/services` API clients and follow `API_CONTRACT.md` when changing request or response shapes. For MED-22, the Jira ticket and `API_CONTRACT.md` define scope because `SPECSDOC.md` does not cover this feature. Operating rooms are distinct from `OR` units and beds; use `core/models/intervention.ts` and `InterventionApi`. The `/interventions` page shows the selected day grouped by room, with status filters and intervention history. For MED-26, use `PharmacyApi.listAlerts` and the `/pharmacy/alerts` page to show rupture-first stock alerts with category and stock-status filters; do not add email/SMS notifications. Do not commit credentials or local secrets; use the project's configuration mechanisms for environment-specific values.

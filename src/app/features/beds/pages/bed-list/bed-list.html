@@ -7,7 +7,10 @@
       <a routerLink="/patients">Patients</a>
       <a routerLink="/reservations">Réservations</a>
       <a class="active" routerLink="/beds" aria-current="page">Lits</a>
+      <a routerLink="/interventions">Bloc</a>
       <a routerLink="/icu">ICU</a>
+      <a routerLink="/pharmacy">Pharmacie</a>
+      <a routerLink="/tracking">Suivi</a>
       @if (isAdmin()) {
         <a routerLink="/users">Utilisateurs</a>
       }
@@ -49,7 +52,9 @@
           </select>
         </label>
         <div class="panel-actions">
-          <button class="text-button" type="button" (click)="showCreateUnit = false">Annuler</button>
+          <button class="text-button" type="button" (click)="showCreateUnit = false">
+            Annuler
+          </button>
           <button class="primary-button" type="submit" [disabled]="isActing()">Créer</button>
         </div>
       </form>
@@ -153,7 +158,9 @@
             <tbody>
               @for (bed of beds(); track bed.id) {
                 <tr>
-                  <td data-label="Lit"><strong>{{ bed.code }}</strong></td>
+                  <td data-label="Lit">
+                    <strong>{{ bed.code }}</strong>
+                  </td>
                   <td data-label="Service">
                     <span class="service-name">{{ unitName(bed.unitId) }}</span>
                     <small>{{ unitKindLabel(bed.unitId) }}</small>
