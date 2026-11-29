@@ -56,8 +56,15 @@ export const routes: Routes = [
   {
     path: 'beds',
     canActivate: [authGuard],
+    loadComponent: () => import('./features/beds/pages/bed-list/bed-list').then((m) => m.BedList),
+  },
+  {
+    path: 'interventions',
+    canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/beds/pages/bed-list/bed-list').then((m) => m.BedList),
+      import('./features/interventions/pages/intervention-board/intervention-board').then(
+        (m) => m.InterventionBoard,
+      ),
   },
   {
     path: 'icu',

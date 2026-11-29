@@ -8,6 +8,7 @@
       <a routerLink="/patients">Patients</a>
       <a routerLink="/reservations">Réservations</a>
       <a routerLink="/beds">Lits</a>
+      <a routerLink="/interventions">Bloc</a>
       <a routerLink="/icu">ICU</a>
       <a routerLink="/dashboard">Tableau de bord</a>
       <a class="active" routerLink="/users" aria-current="page">Utilisateurs</a>
@@ -161,7 +162,11 @@
       <div class="notice success-notice" role="status">{{ successMessage() }}</div>
     }
 
-    <section class="results-card" aria-label="Résultats des utilisateurs" aria-busy="{{ isLoading() }}">
+    <section
+      class="results-card"
+      aria-label="Résultats des utilisateurs"
+      aria-busy="{{ isLoading() }}"
+    >
       @if (isLoading()) {
         <div class="loading-state" role="status">
           <span class="spinner" aria-hidden="true"></span>

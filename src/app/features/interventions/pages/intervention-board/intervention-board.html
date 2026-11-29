@@ -1,0 +1,287 @@
+<main class="interventions-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/patients" aria-label="Medora, liste des patients"
+      ><span class="brand-mark">M</span><span>medora</span></a
+    >
+    <nav aria-label="Navigation principale">
+      <a routerLink="/patients">Patients</a><a routerLink="/reservations">Réservations</a>
+      <a routerLink="/beds">Lits</a
+      ><a class="active" routerLink="/interventions" aria-current="page">Bloc</a>
+      @if (isAdmin()) {
+        <a routerLink="/users">Utilisateurs</a>
+      }
+    </nav>
+  </header>
+
+  <section class="content" aria-labelledby="page-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">ORGANISATION DU BLOC</p>
+        <h1 id="page-title">Interventions</h1>
+        <p class="subtitle">Planifiez les interventions et consultez l’activité par salle.</p>
+      </div>
+      @if (canManage()) {
+        <div class="heading-actions">
+          <button class="secondary-button" type="button" (click)="showRoomForm = !showRoomForm">
+            ＋ Salle
+          </button>
+          <button
+            class="primary-button"
+            type="button"
+            (click)="openCreate()"
+            [disabled]="rooms().length === 0"
+          >
+            ＋ Planifier
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (showRoomForm) {
+      <form class="form-card room-form" (ngSubmit)="createRoom()">
+        <h2>Créer une salle</h2>
+        <label
+          >Nom de la salle<input name="roomName" [(ngModel)]="roomName" required maxlength="100"
+        /></label>
+        <label
+          >Service<input name="roomService" [(ngModel)]="roomService" required maxlength="100"
+        /></label>
+        <label
+          >État initial<select name="roomStatus" [(ngModel)]="roomStatus">
+            @for (status of roomStatuses; track status) {
+              <option [value]="status">{{ roomStatusLabels[status] }}</option>
+            }
+          </select></label
+        >
+        <div class="form-actions">
+          <button class="primary-button" type="submit" [disabled]="isActing()">
+            Créer la salle</button
+          ><button class="text-button" type="button" (click)="showRoomForm = false">Fermer</button>
+        </div>
+      </form>
+    }
+
+    <form class="filters" (ngSubmit)="load()">
+      <label for="intervention-date"
+        >Date<input id="intervention-date" name="date" type="date" [(ngModel)]="selectedDate"
+      /></label>
+      <label for="room-filter"
+        >Salle<select id="room-filter" name="room" [(ngModel)]="selectedRoomId">
+          <option value="">Toutes les salles</option>
+          @for (room of rooms(); track room.id) {
+            <option [value]="room.id">{{ room.name }}</option>
+          }
+        </select></label
+      >
+      <label for="status-filter"
+        >Statut<select id="status-filter" name="status" [(ngModel)]="selectedStatus">
+          <option value="">Tous les statuts</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ statusLabels[status] }}</option>
+          }
+        </select></label
+      >
+      <button class="filter-button" type="submit" [disabled]="isLoading()">Afficher</button>
+    </form>
+
+    @if (errorMessage()) {
+      <div class="notice error-notice" role="alert">
+        {{ errorMessage() }}<button type="button" (click)="load()">Réessayer</button>
+      </div>
+    }
+    @if (successMessage()) {
+      <div class="notice success-notice" role="status">{{ successMessage() }}</div>
+    }
+
+    <section
+      class="room-list"
+      aria-label="Planning des interventions"
+      [attr.aria-busy]="isLoading()"
+    >
+      @if (isLoading()) {
+        <div class="loading-state" role="status">Chargement du planning…</div>
+      } @else if (rooms().length === 0) {
+        <div class="empty-state">
+          <h2>Aucune salle de bloc</h2>
+          <p>Créez une salle pour commencer à planifier.</p>
+        </div>
+      } @else {
+        @for (room of visibleRooms(); track room.id) {
+          <article class="room-card">
+            <header class="room-heading">
+              <div>
+                <p class="eyebrow">{{ room.service }}</p>
+                <h2>{{ room.name }}</h2>
+              </div>
+              @if (canManage()) {
+                <label class="room-status"
+                  >État de la salle<select
+                    [value]="room.status"
+                    (change)="changeRoomStatus(room, $event)"
+                  >
+                    @for (status of roomStatuses; track status) {
+                      <option [value]="status">{{ roomStatusLabels[status] }}</option>
+                    }
+                  </select></label
+                >
+              } @else {
+                <span class="room-status-badge">{{ roomStatusLabels[room.status] }}</span>
+              }
+            </header>
+            @if (roomItems(room.id).length === 0) {
+              <p class="room-empty">Aucune intervention planifiée pour cette salle.</p>
+            } @else {
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Heure</th>
+                      <th>Patient</th>
+                      <th>Chirurgien</th>
+                      <th>Durée</th>
+                      <th>Statut</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of roomItems(room.id); track item.id) {
+                      <tr>
+                        <td>
+                          <strong>{{ item.scheduledAt | date: 'HH:mm' }}</strong>
+                        </td>
+                        <td>{{ patientName(item.patientId) }}</td>
+                        <td>{{ item.surgeon }}</td>
+                        <td>{{ item.durationMinutes }} min</td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [class]="'status-' + item.status.toLowerCase()"
+                            >{{ statusLabels[item.status] }}</span
+                          >
+                          @if (canManage() && allowedStatuses(item).length > 0) {
+                            <select
+                              class="status-select"
+                              [attr.aria-label]="
+                                'Changer le statut de l’intervention de ' +
+                                patientName(item.patientId)
+                              "
+                              [value]="item.status"
+                              (change)="changeStatus(item, $event)"
+                            >
+                              <option [value]="item.status">{{ statusLabels[item.status] }}</option>
+                              @for (next of allowedStatuses(item); track next) {
+                                <option [value]="next">{{ statusLabels[next] }}</option>
+                              }
+                            </select>
+                          }
+                        </td>
+                        <td class="actions">
+                          @if (editable(item)) {
+                            <button type="button" (click)="edit(item)">Modifier</button
+                            ><button class="danger" type="button" (click)="cancel(item)">
+                              Annuler
+                            </button>
+                          }
+                          <button type="button" (click)="showHistory(item)">Historique</button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </article>
+        }
+      }
+    </section>
+  </section>
+
+  @if (showInterventionForm) {
+    <div class="dialog-backdrop">
+      <section
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="intervention-form-title"
+      >
+        <h2 id="intervention-form-title">
+          {{ editingId ? 'Modifier l’intervention' : 'Planifier une intervention' }}
+        </h2>
+        <form (ngSubmit)="saveIntervention()">
+          <label
+            >Patient<select name="patient" [(ngModel)]="patientId" required>
+              <option value="">Choisir un patient</option>
+              @for (patient of patients(); track patient.id) {
+                <option [value]="patient.id">
+                  {{ patient.firstName }} {{ patient.lastName }} · {{ patient.recordNumber }}
+                </option>
+              }
+            </select></label
+          >
+          <label
+            >Salle<select name="room" [(ngModel)]="operatingRoomId" required>
+              <option value="">Choisir une salle</option>
+              @for (room of rooms(); track room.id) {
+                <option [value]="room.id">{{ room.name }} — {{ room.service }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Chirurgien<input name="surgeon" [(ngModel)]="surgeon" required maxlength="200"
+          /></label>
+          <label
+            >Date et heure<input
+              name="scheduledAt"
+              type="datetime-local"
+              [(ngModel)]="scheduledAt"
+              required
+          /></label>
+          <label
+            >Durée estimée (minutes)<input
+              name="duration"
+              type="number"
+              min="1"
+              max="1440"
+              [(ngModel)]="durationMinutes"
+              required
+          /></label>
+          <div class="form-actions">
+            <button class="primary-button" type="submit" [disabled]="isActing()">
+              {{ isActing() ? 'Enregistrement…' : 'Enregistrer' }}</button><button
+              class="text-button"
+              type="button"
+              (click)="showInterventionForm = false"
+            >
+              Fermer
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (historyTitle()) {
+    <div class="dialog-backdrop">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <header class="dialog-heading">
+          <h2 id="history-title">{{ historyTitle() }}</h2>
+          <button type="button" (click)="closeHistory()" aria-label="Fermer l’historique">×</button>
+        </header>
+        @if (history().length === 0) {
+          <p>Aucun événement historique.</p>
+        } @else {
+          <ol class="history-list">
+            @for (entry of history(); track entry.id) {
+              <li>
+                <strong>{{ entry.action }}</strong><time>{{
+                  entry.createdAt | date: 'dd/MM/yyyy HH:mm'
+                }}</time
+                ><small>Utilisateur : {{ entry.actorUserId }}</small>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    </div>
+  }
+</main>
