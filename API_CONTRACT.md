@@ -32,11 +32,15 @@
 | `POST /api/patients`                                                                                                                                             | `ADMIN`, `ADMIN_STAFF`            |
 | `GET /api/patients`, `GET /api/patients/:id`                                                                                                                     | All four roles                    |
 | `PATCH /api/patients/:id/status`                                                                                                                                 | `ADMIN`, `MEDICAL`                |
+| `GET /api/patients/:patientId/medical-record`                                                                                                                    | `ADMIN`, `MEDICAL`, `SUPERVISOR`  |
+| `PATCH /api/patients/:patientId/medical-record`, `POST /api/patients/:patientId/medical-record/notes`                                                            | `ADMIN`, `MEDICAL`                |
 | `POST /api/reservations`, `PATCH /api/reservations/:id`, `DELETE /api/reservations/:id`                                                                          | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
 | `GET /api/reservations`                                                                                                                                          | All four roles                    |
 | `POST /api/units`, `POST /api/beds`                                                                                                                              | `ADMIN`, `ADMIN_STAFF`            |
 | `GET /api/units`, `GET /api/beds`, `GET /api/beds/:id/history`                                                                                                   | All four roles                    |
 | `POST /api/beds/:id/assign`, `POST /api/beds/:id/transfer`, `POST /api/beds/:id/release`, `PATCH /api/beds/:id/status`                                           | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `POST /api/exams`, `PATCH /api/exams/:id`, `POST /api/exams/:id/result`, `DELETE /api/exams/:id` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
+| `GET /api/exams`, `GET /api/exams/patient/:patientId` | All four roles |
 | All `/api/users` endpoints                                                                                                                                       | `ADMIN` only                      |
 | `GET /api/operating-rooms`, `GET /api/interventions`, `GET /api/interventions/:id/history`                                                                       | All four roles                    |
 | `POST /api/operating-rooms`, `PATCH /api/operating-rooms/:id/status`, `POST /api/interventions`, `PATCH /api/interventions/:id`, `DELETE /api/interventions/:id` | `ADMIN`, `ADMIN_STAFF`, `MEDICAL` |
@@ -259,6 +263,119 @@ Requires `ADMIN` or `MEDICAL`.
 
 ---
 
+## Medical Record (MED-27)
+
+Simplified medical record: one fiche per patient (auto-created on first read from the patient’s `arrivalReason`) plus append-only clinical notes.
+
+### Medical Record Object
+
+```json
+{
+  "id": "record-id",
+  "patientId": "patient-id",
+  "admissionReason": "Fièvre",
+  "allergies": null,
+  "essentialHistory": null,
+  "diagnosis": null,
+  "createdAt": "2026-01-01T10:00:00.000Z",
+  "updatedAt": "2026-01-01T10:00:00.000Z",
+  "notes": []
+}
+```
+
+- **`admissionReason`, `allergies`, `essentialHistory`, `diagnosis`:** May be `null`.
+
+### Clinical Note Object
+
+```json
+{
+  "id": "note-id",
+  "medicalRecordId": "record-id",
+  "content": "Patient stable, surveillance continue.",
+  "authorId": "user-id",
+  "author": {
+    "id": "user-id",
+    "firstName": "Sam",
+    "lastName": "Example"
+  },
+  "createdAt": "2026-01-02T14:30:00.000Z"
+}
+```
+
+- Notes are **append-only** (no edit or delete in this scope).
+
+### `GET /api/patients/:patientId/medical-record`
+
+Requires `ADMIN`, `MEDICAL`, or `SUPERVISOR`. `ADMIN_STAFF` receives `403 FORBIDDEN`.
+
+**Success (`200 OK`):**
+
+```json
+{
+  "medicalRecord": {
+    "...": "medical record object with notes array"
+  }
+}
+```
+
+- Missing patient returns `404 NOT_FOUND`.
+- Creates the fiche on first access if none exists yet.
+
+---
+
+### `PATCH /api/patients/:patientId/medical-record`
+
+Requires `ADMIN` or `MEDICAL`.
+
+**Request** (all fields optional; nullable strings clear a field):
+
+```json
+{
+  "admissionReason": "Douleur thoracique",
+  "allergies": "Pénicilline",
+  "essentialHistory": "HTA",
+  "diagnosis": "Angine"
+}
+```
+
+**Success (`200 OK`):**
+
+```json
+{
+  "medicalRecord": { "...": "updated medical record with notes" }
+}
+```
+
+- Missing patient returns `404 NOT_FOUND`.
+- Invalid input returns `400 VALIDATION_ERROR`.
+
+---
+
+### `POST /api/patients/:patientId/medical-record/notes`
+
+Requires `ADMIN` or `MEDICAL`.
+
+**Request:**
+
+```json
+{
+  "content": "Nouvelle observation clinique."
+}
+```
+
+**Success (`201 Created`):**
+
+```json
+{
+  "note": { "...": "clinical note object" }
+}
+```
+
+- Missing patient returns `404 NOT_FOUND`.
+- Empty or invalid content returns `400 VALIDATION_ERROR`.
+
+---
+
 ## Reservations
 
 A reservation represents a single service/prestation. `practitioner` and `examination` are optional.
@@ -393,6 +510,163 @@ Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Performs a **soft cancellation**;
 
 - Repeating cancellation returns the already-cancelled reservation (`200 OK`).
 - Cancelling a `COMPLETED` reservation returns `409 INVALID_RESERVATION_TRANSITION`.
+- Missing ID returns `404 NOT_FOUND`.
+
+---
+
+## Exam Requests
+
+An exam request tracks a clinical examination for a patient. Results are a note and/or a link/file reference only — **no PACS, LIS, or RIS integration**.
+
+### Exam Request Object
+```json
+{
+  "id": "exam-id",
+  "patientId": "patient-id",
+  "type": "BIOLOGY",
+  "description": "NFS",
+  "requestedAt": "2026-01-15T10:00:00.000Z",
+  "priority": "ROUTINE",
+  "status": "REQUESTED",
+  "resultNote": null,
+  "resultLink": null,
+  "scheduledAt": null,
+  "createdById": "user-id",
+  "createdAt": "2026-01-15T10:00:00.000Z",
+  "updatedAt": "2026-01-15T10:00:00.000Z"
+}
+```
+
+- **Types:** `BIOLOGY`, `RADIOLOGY`, `ULTRASOUND`, `CT`, `MRI`, `OTHER`.
+- **Priorities:** `ROUTINE`, `URGENT`, `STAT`.
+- **Statuses:** `REQUESTED`, `SCHEDULED`, `IN_PROGRESS`, `RESULT_AVAILABLE`, `CANCELLED`.
+
+---
+
+### `POST /api/exams`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+- **Required:** `patientId`, `type`, `description`.
+- **Optional:** `priority` (default `ROUTINE`), `requestedAt`, `scheduledAt`.
+- If `scheduledAt` is provided, the backend sets `status` to `SCHEDULED`; otherwise `REQUESTED`.
+- `createdById` is taken from the authenticated user.
+
+**Request:**
+```json
+{
+  "patientId": "patient-id",
+  "type": "BIOLOGY",
+  "description": "NFS",
+  "priority": "URGENT",
+  "scheduledAt": "2026-01-16T09:00:00.000Z"
+}
+```
+
+**Success (`201 Created`):**
+```json
+{
+  "examRequest": { "...": "exam request object" }
+}
+```
+
+- Invalid fields return `400 VALIDATION_ERROR`.
+- An unknown patient returns `404 NOT_FOUND`.
+
+---
+
+### `GET /api/exams`
+Requires any authenticated role.
+
+**Optional Query Filters:**
+- `date=YYYY-MM-DD`: UTC calendar day on `requestedAt` or `scheduledAt`
+- `status`: exam status
+- `patientId`, `type`, `priority`
+- `bucket=today|pending|available`:
+  - `today`: exams requested or scheduled on the given (or current UTC) day
+  - `pending`: `REQUESTED`, `SCHEDULED`, or `IN_PROGRESS`
+  - `available`: `RESULT_AVAILABLE`
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "exam request object" }]
+}
+```
+
+---
+
+### `GET /api/exams/patient/:patientId`
+Requires any authenticated role. Returns the exam history for one patient (`404 NOT_FOUND` if the patient is missing).
+
+**Success (`200 OK`):**
+```json
+{
+  "items": [{ "...": "exam request object" }]
+}
+```
+
+---
+
+### `PATCH /api/exams/:id`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`.
+
+- Send one or more of: `type`, `description`, `priority`, `status`, `scheduledAt`, `resultNote`, `resultLink`.
+- `patientId` cannot be changed.
+- Terminal statuses (`RESULT_AVAILABLE`, `CANCELLED`) cannot be modified.
+
+**Success (`200 OK`):**
+```json
+{
+  "examRequest": { "...": "updated exam request object" }
+}
+```
+
+- Missing exam returns `404 NOT_FOUND`.
+- Invalid status transitions or edits to terminal exams return `409 INVALID_EXAM_TRANSITION`.
+
+**Allowed Status Transitions:**
+- `REQUESTED` $\rightarrow$ `SCHEDULED`, `IN_PROGRESS`, `RESULT_AVAILABLE`, `CANCELLED`
+- `SCHEDULED` $\rightarrow$ `IN_PROGRESS`, `RESULT_AVAILABLE`, `CANCELLED`
+- `IN_PROGRESS` $\rightarrow$ `RESULT_AVAILABLE`, `CANCELLED`
+- `RESULT_AVAILABLE` and `CANCELLED` are **terminal**.
+
+---
+
+### `POST /api/exams/:id/result`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Marks the exam as `RESULT_AVAILABLE`.
+
+- Send `resultNote` and/or `resultLink` (at least one required unless already present).
+- No PACS/LIS/RIS payload.
+
+**Request:**
+```json
+{
+  "resultNote": "Rien à signaler",
+  "resultLink": "https://files.example/result.pdf"
+}
+```
+
+**Success (`200 OK`):**
+```json
+{
+  "examRequest": { "...": "exam request with status RESULT_AVAILABLE" }
+}
+```
+
+---
+
+### `DELETE /api/exams/:id`
+Requires `ADMIN`, `ADMIN_STAFF`, or `MEDICAL`. Performs a **soft cancellation**.
+
+**Success (`200 OK`):**
+```json
+{
+  "examRequest": { "...": "exam request with status CANCELLED" }
+}
+```
+
+- Repeating cancellation returns the already-cancelled exam (`200 OK`).
+- Cancelling a `RESULT_AVAILABLE` exam returns `409 INVALID_EXAM_TRANSITION`.
 - Missing ID returns `404 NOT_FOUND`.
 
 ---

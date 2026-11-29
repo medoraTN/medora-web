@@ -180,6 +180,157 @@
           </p>
         </aside>
       </div>
+
+      @if (canReadMedicalRecord()) {
+        <section class="detail-card medical-record-card" aria-labelledby="medical-record-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">DOSSIER MÉDICAL</p>
+              <h2 id="medical-record-title">Fiche et notes cliniques</h2>
+            </div>
+            <span class="card-symbol medical-symbol" aria-hidden="true">+</span>
+          </div>
+
+          @if (medicalRecordError()) {
+            <div class="notice error-notice medical-notice" role="alert">
+              <span>{{ medicalRecordError() }}</span>
+              @if (!medicalRecord()) {
+                <button class="refresh-button" type="button" (click)="loadMedicalRecord()">
+                  Réessayer
+                </button>
+              }
+            </div>
+          }
+
+          @if (isLoadingMedicalRecord()) {
+            <div class="loading-state medical-loading" role="status">
+              <span class="spinner" aria-hidden="true"></span>
+              Chargement du dossier médical…
+            </div>
+          } @else if (medicalRecord(); as record) {
+            <div class="medical-record-body">
+              @if (canWriteMedicalRecord()) {
+                <form class="fiche-form" (ngSubmit)="saveMedicalRecord()">
+                  <p class="section-label">Fiche médicale simplifiée</p>
+                  <label for="admission-reason">Motif d’admission</label>
+                  <textarea
+                    id="admission-reason"
+                    name="admissionReason"
+                    rows="2"
+                    [(ngModel)]="ficheAdmissionReason"
+                  ></textarea>
+                  <label for="allergies">Allergies</label>
+                  <textarea id="allergies" name="allergies" rows="2" [(ngModel)]="ficheAllergies"></textarea>
+                  <label for="essential-history">Antécédents essentiels</label>
+                  <textarea
+                    id="essential-history"
+                    name="essentialHistory"
+                    rows="3"
+                    [(ngModel)]="ficheEssentialHistory"
+                  ></textarea>
+                  <label for="diagnosis">Diagnostic</label>
+                  <textarea id="diagnosis" name="diagnosis" rows="2" [(ngModel)]="ficheDiagnosis"></textarea>
+                  <button
+                    class="primary-button"
+                    type="submit"
+                    [disabled]="isSavingMedicalRecord()"
+                  >
+                    @if (isSavingMedicalRecord()) {
+                      Enregistrement…
+                    } @else {
+                      Enregistrer la fiche
+                    }
+                  </button>
+                </form>
+              } @else {
+                <dl class="fiche-readonly">
+                  <div class="info-item full-width">
+                    <dt>Motif d’admission</dt>
+                    <dd class="notes-value">{{ displayValue(record.admissionReason) }}</dd>
+                  </div>
+                  <div class="info-item">
+                    <dt>Allergies</dt>
+                    <dd>{{ displayValue(record.allergies) }}</dd>
+                  </div>
+                  <div class="info-item">
+                    <dt>Diagnostic</dt>
+                    <dd>{{ displayValue(record.diagnosis) }}</dd>
+                  </div>
+                  <div class="info-item full-width">
+                    <dt>Antécédents essentiels</dt>
+                    <dd class="notes-value">{{ displayValue(record.essentialHistory) }}</dd>
+                  </div>
+                </dl>
+              }
+
+              <div class="notes-section">
+                <p class="section-label">Notes cliniques</p>
+                @if (sortedNotes().length === 0) {
+                  <p class="empty-notes">Aucune note clinique pour le moment.</p>
+                } @else {
+                  <ol class="notes-timeline">
+                    @for (note of sortedNotes(); track note.id) {
+                      <li class="note-item">
+                        <div class="note-meta">
+                          <strong
+                            >{{ note.author.firstName }} {{ note.author.lastName }}</strong
+                          >
+                          <time [dateTime]="note.createdAt">{{
+                            note.createdAt | date: "dd/MM/yyyy 'à' HH:mm"
+                          }}</time>
+                        </div>
+                        <p class="note-content">{{ note.content }}</p>
+                      </li>
+                    }
+                  </ol>
+                }
+
+                @if (canWriteMedicalRecord()) {
+                  <form class="note-form" (ngSubmit)="addClinicalNote()">
+                    <label for="new-note">Ajouter une note</label>
+                    <textarea
+                      id="new-note"
+                      name="newNote"
+                      rows="3"
+                      required
+                      [(ngModel)]="newNoteContent"
+                      placeholder="Observation clinique…"
+                    ></textarea>
+                    <button
+                      class="primary-button"
+                      type="submit"
+                      [disabled]="!newNoteContent.trim() || isAddingNote()"
+                    >
+                      @if (isAddingNote()) {
+                        Ajout…
+                      } @else {
+                        Publier la note
+                      }
+                    </button>
+                  </form>
+                }
+              </div>
+
+              <p class="status-footnote">
+                Dernière mise à jour de la fiche le
+                {{ record.updatedAt | date: "dd/MM/yyyy 'à' HH:mm" }}.
+              </p>
+            </div>
+          }
+        </section>
+      } @else {
+        <section class="detail-card medical-record-card access-denied-card" aria-labelledby="medical-access-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">DOSSIER MÉDICAL</p>
+              <h2 id="medical-access-title">Fiche et notes cliniques</h2>
+            </div>
+          </div>
+          <p class="terminal-note">
+            Votre rôle ne permet pas de consulter le dossier médical de ce patient.
+          </p>
+        </section>
+      }
     }
   </section>
 </main>
