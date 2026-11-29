@@ -103,6 +103,10 @@ export class PatientList {
     void this.router.navigate(['/reservations']);
   }
 
+  openBeds(): void {
+    void this.router.navigate(['/beds']);
+  }
+
   openUsers(): void {
     void this.router.navigate(['/users']);
   }
